@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="760" height="300" viewBox="0 0 760 300">
 <rect width="100%" height="100%" fill="#101418"/>
-<text x="12" y="20" fill="#e8e8e8" font-size="13" font-family="sans-serif">Ver.5 camera path - top view (evaluated, every 3rd frame)</text>
+<text x="12" y="20" fill="#e8e8e8" font-size="13" font-family="sans-serif">Ver.5.1 camera path - top view (evaluated, every 3rd frame)</text>
 <circle cx="60" cy="150" r="13" fill="none" stroke="#f5c542" stroke-width="1.5"/>
 <text x="56.0" y="154.0" fill="#f5c542" font-size="12" font-family="sans-serif">A</text>
 <circle cx="226" cy="196" r="13" fill="none" stroke="#f5c542" stroke-width="1.5"/>
@@ -11,25 +11,25 @@
 <text x="465.0" y="182.0" fill="#f5c542" font-size="12" font-family="sans-serif">D</text>
 <circle cx="621" cy="122" r="13" fill="none" stroke="#f5c542" stroke-width="1.5"/>
 <text x="617.0" y="126.0" fill="#f5c542" font-size="12" font-family="sans-serif">E</text>
-<polyline points="97,167 96,165 96,164 95,162 94,160 92,157 90,154 88,151 88,150 88,153 90,160 93,169 96,177 103,182 113,187 123,191 134,194 143,193 153,190 161,188 168,187 173,188 177,190 180,193 185,195 192,197 199,200 208,202 217,203 227,200 239,187 249,177 257,176 265,177 280,172 304,157 326,141 337,130 345,120 351,112 355,108 358,106 361,105 363,104 364,103 361,103 357,102 363,97 377,88 381,90 384,95 386,103 389,111 394,124 401,142 408,160 416,173 423,177 430,180 438,182 446,183 455,186 465,190 478,200 485,208 487,215 488,219 492,213 499,203 507,197 518,191 539,182 562,176 578,188 584,182 587,159 591,136 606,115 624,96 632,90" fill="none" stroke="#7fd4ff" stroke-width="2"/>
-<circle cx="97" cy="167" r="3" fill="#ff9d5c"/>
-<text x="102.0" y="162.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">0s</text>
-<circle cx="88" cy="150" r="3" fill="#ff9d5c"/>
-<text x="93.0" y="145.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">1s</text>
-<circle cx="134" cy="194" r="3" fill="#ff9d5c"/>
-<text x="139.0" y="189.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">2s</text>
-<circle cx="185" cy="195" r="3" fill="#ff9d5c"/>
-<text x="190.0" y="190.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">3s</text>
-<circle cx="257" cy="176" r="3" fill="#ff9d5c"/>
-<text x="262.0" y="171.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">4s</text>
-<circle cx="355" cy="108" r="3" fill="#ff9d5c"/>
-<text x="360.0" y="103.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">5s</text>
-<circle cx="377" cy="88" r="3" fill="#ff9d5c"/>
-<text x="382.0" y="83.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">6s</text>
-<circle cx="416" cy="173" r="3" fill="#ff9d5c"/>
-<text x="421.0" y="168.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">7s</text>
-<circle cx="485" cy="208" r="3" fill="#ff9d5c"/>
-<text x="490.0" y="203.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">8s</text>
-<circle cx="562" cy="176" r="3" fill="#ff9d5c"/>
-<text x="567.0" y="171.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">9s</text>
+<polyline points="100,169 100,167 100,164 100,162 100,159 100,157 100,154 100,152 99,149 99,147 99,146 100,148 104,161 111,174 125,188 141,194 158,196 176,199 196,208 214,214 228,217 229,217 229,215 228,212 227,209 225,206 223,203 221,200 220,196 226,194 236,190 242,184 250,178 267,175 286,163 307,138 330,116 352,95 357,85 357,80 356,75 354,71 353,68 352,65 351,64 351,63 352,69 358,84 364,93 372,97 380,102 386,110 393,120 400,133 409,150 419,164 434,174 450,183 465,194 480,209 487,212 490,202 489,199 484,206 476,215 472,221 479,216 497,205 506,198 515,193 534,184 559,177 574,182 583,186 587,173 591,151 598,130 614,108 627,94 631,91" fill="none" stroke="#7fd4ff" stroke-width="2"/>
+<circle cx="100" cy="169" r="3" fill="#ff9d5c"/>
+<text x="105.0" y="164.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">0s</text>
+<circle cx="99" cy="149" r="3" fill="#ff9d5c"/>
+<text x="104.0" y="144.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">1s</text>
+<circle cx="158" cy="196" r="3" fill="#ff9d5c"/>
+<text x="163.0" y="191.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">2s</text>
+<circle cx="227" cy="209" r="3" fill="#ff9d5c"/>
+<text x="232.0" y="204.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">3s</text>
+<circle cx="250" cy="178" r="3" fill="#ff9d5c"/>
+<text x="255.0" y="173.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">4s</text>
+<circle cx="356" cy="75" r="3" fill="#ff9d5c"/>
+<text x="361.0" y="70.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">5s</text>
+<circle cx="364" cy="93" r="3" fill="#ff9d5c"/>
+<text x="369.0" y="88.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">6s</text>
+<circle cx="434" cy="174" r="3" fill="#ff9d5c"/>
+<text x="439.0" y="169.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">7s</text>
+<circle cx="476" cy="215" r="3" fill="#ff9d5c"/>
+<text x="481.0" y="210.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">8s</text>
+<circle cx="574" cy="182" r="3" fill="#ff9d5c"/>
+<text x="579.0" y="177.0" fill="#ff9d5c" font-size="10" font-family="sans-serif">9s</text>
 </svg>

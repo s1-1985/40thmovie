@@ -47,35 +47,45 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 # is generated from this table.
 # ---------------------------------------------------------------------------
 WAYPOINTS = [
-    (0.00, (0.80, -0.36, 1.31), (0.18, 0.00, 1.28), -12, 27, "A_FACE"),
-    (0.50, (0.74, -0.22, 1.30), (0.18, 0.00, 1.28), -15, 27, "A_FACE"),
-    (1.00, (0.60, 0.00, 1.25), (0.05, -0.05, 1.15), -20, 24, "A_SLIDE"),
-    (1.50, (0.78, -0.58, 0.78), (1.30, -0.85, 0.10), -30, 20, "AB_DROP"),
-    (1.75, (1.15, -0.80, 0.55), (2.20, -1.15, 0.10), -24, 20, "AB_SWING"),
-    (2.00, (1.60, -0.95, 0.38), (3.15, -1.22, 0.10), -18, 20, "B_APPROACH"),
-    (2.50, (2.35, -0.80, 0.20), (3.15, -1.22, 0.10),   2, 22, "B_BALL"),
-    (3.00, (2.72, -0.98, 0.17), (3.30, -1.28, 0.18),  10, 24, "B_BALL_MACRO"),
-    (3.55, (3.50, -1.15, 0.55), (4.19, -0.35, 1.10),  22, 18, "BC_RISE"),
-    (3.90, (4.16, -0.57, 1.05), (4.19, -0.35, 1.10),  32, 18, "BC_UNDER_ARM"),
-    (4.15, (4.50, -0.58, 1.10), (5.80, 1.44, 1.30),  28, 20, "BC_WIPE_EXIT"),
-    (4.55, (5.90, 0.30, 1.25), (5.80, 1.44, 1.30),  20, 24, "C_APPROACH"),
-    (5.00, (6.42, 0.92, 1.32), (5.80, 1.44, 1.31),  14, 28, "C_FACE"),
-    (5.50, (6.60, 1.02, 1.34), (6.20, 1.28, 1.08),  11, 30, "C_FACE_MACRO"),
-    (5.80, (6.45, 1.05, 1.85), (7.30, 0.55, 0.60),  -2, 22, "CD_RISE"),
-    (6.00, (6.90, 1.35, 2.10), (7.90, 0.10, 0.35), -20, 18, "CD_OVERHEAD"),
-    (6.50, (7.15, 0.85, 2.30), (8.95, -0.95, 0.10), -52, 18, "CD_PEAK"),
-    (7.05, (7.80, -0.55, 0.75), (8.95, -0.95, 0.12), -30, 20, "D_DIVE"),
-    (7.70, (8.70, -0.82, 0.25), (9.15, -1.00, 0.12),  -8, 22, "D_BALL_GRAZE"),
-    (7.95, (9.20, -1.20, 0.60), (9.60, -1.15, 0.10),   2, 24, "D_RETREAT"),
-    (8.10, (9.28, -1.38, 0.85), (9.35, -1.10, 0.55),   5, 26, "D_TURN"),
-    (8.25, (9.30, -1.50, 1.10), (8.71, -0.88, 1.31),   8, 30, "D_FACE"),
-    (8.50, (9.55, -1.15, 1.22), (10.30, -0.55, 1.05),  12, 26, "DE_TURN1"),
-    (8.75, (9.95, -0.90, 1.26), (10.99, -0.39, 0.95),  15, 24, "DE_TURN2"),
-    (9.00, (10.92, -0.57, 1.18), (10.99, -0.39, 0.95),  18, 22, "DE_WIPE2"),
-    (9.15, (11.30, -0.85, 1.60), (12.20, 0.60, 0.95),  12, 24, "DE_EXIT"),
-    (9.50, (11.55, 0.30, 2.25), (12.20, 0.60, 0.95),   8, 26, "E_APPROACH"),
-    (9.80, (12.35, 1.25, 2.38), (12.20, 0.60, 0.95),   3, 28, "E_OVER"),
-    (10.00, (12.52, 1.35, 2.40), (12.20, 0.60, 0.95),  0, 30, "E_SETTLE"),
+    # A face beat 0.00-1.30: slow arc across the hero's front (SE -> E)
+    (0.00, (0.86, -0.42, 1.34), (0.18, 0.00, 1.30), -10, 27, "A_FACE"),
+    (0.65, (0.88, -0.14, 1.32), (0.17, 0.01, 1.30),  -7, 27, "A_FACE"),
+    (1.30, (0.84,  0.10, 1.31), (0.16, 0.02, 1.29),  -4, 26, "A_FACE"),
+    # A->B transition: drop past feet/ball, accelerate east
+    (1.55, (1.00, -0.35, 0.72), (1.60, -0.80, 0.15), -24, 20, "AB_DROP"),
+    (1.80, (1.55, -0.90, 0.35), (3.15, -1.22, 0.11), -14, 20, "AB_SWING"),
+    (2.10, (2.45, -1.05, 0.30), (3.15, -1.22, 0.11),  -4, 22, "B_BALL_GLIDE"),
+    # B face beat 2.10-3.40: rise from the ball, drift across the front
+    (2.28, (3.05, -1.30, 0.72), (3.08, -1.45, 0.85),   0, 24, "B_RISE"),
+    (2.55, (3.68, -1.47, 1.21), (3.05, -1.48, 1.21),   4, 26, "B_FACE"),
+    (3.00, (3.62, -1.28, 1.22), (3.05, -1.48, 1.21),   6, 26, "B_FACE"),
+    (3.50, (3.48, -1.01, 1.21), (3.05, -1.48, 1.21),   5, 26, "B_FACE"),
+    # B->C transition: under the presser's raised arm (wipe 1)
+    (3.75, (3.83, -0.88, 0.94), (4.05, -0.80, 1.15),  20, 18, "BC_APPROACH"),
+    (4.00, (4.13, -0.60, 1.04), (4.19, -0.35, 1.10),  30, 18, "BC_UNDER_ARM"),
+    (4.15, (4.58, -0.54, 1.13), (5.81, 1.46, 1.29),  24, 20, "BC_WIPE_EXIT"),
+    (4.40, (5.45,  0.35, 1.22), (5.81, 1.46, 1.29),  14, 24, "C_APPROACH"),
+    # C face beat 4.30-5.60: alongside the run, drift across the front
+    (4.70, (6.46,  1.35, 1.30), (5.81, 1.46, 1.29),  10, 27, "C_FACE"),
+    (5.65, (6.32,  1.89, 1.31), (5.81, 1.46, 1.29),   4, 27, "C_FACE"),
+    # C->D transition: overhead climb with the single roll reversal, dive
+    (5.95, (6.55,  1.30, 1.90), (7.30, 0.55, 0.60),  -8, 22, "CD_RISE"),
+    (6.25, (6.95,  1.05, 2.15), (7.95, 0.05, 0.35), -30, 18, "CD_OVERHEAD"),
+    (6.55, (7.30,  0.55, 2.32), (8.95, -0.95, 0.11), -52, 18, "CD_PEAK"),
+    (6.85, (7.75, -0.25, 1.45), (8.95, -0.95, 0.11), -34, 20, "D_DIVE"),
+    # D face beat 6.75-8.05: ball graze at the feet, rise to the face, drift
+    (7.20, (8.68, -0.84, 0.26), (9.10, -0.98, 0.12), -10, 22, "D_BALL_GRAZE"),
+    (7.45, (9.25, -1.38, 0.70), (9.05, -0.97, 0.35),   0, 24, "D_RISE"),
+    (7.70, (9.35, -1.05, 1.30), (8.71, -0.88, 1.31),   6, 27, "D_FACE"),
+    (8.15, (8.95, -1.55, 1.28), (8.71, -0.88, 1.31),   2, 27, "D_FACE"),
+    # D->E transition: sleeve wipe 2 past the late joiner, huddle release
+    (8.40, (9.55, -1.15, 1.22), (10.30, -0.55, 1.05),  10, 26, "DE_TURN1"),
+    (8.65, (9.95, -0.90, 1.26), (10.99, -0.39, 0.95),  14, 24, "DE_TURN2"),
+    (8.90, (10.92, -0.57, 1.18), (10.99, -0.39, 0.95),  17, 22, "DE_WIPE2"),
+    (9.10, (11.35, -0.80, 1.65), (12.20, 0.60, 0.95),  10, 24, "DE_EXIT"),
+    (9.45, (11.60, 0.25, 2.28), (12.20, 0.60, 0.95),   6, 26, "E_APPROACH"),
+    (9.75, (12.32, 1.22, 2.39), (12.20, 0.60, 0.95),   2, 28, "E_OVER"),
+    (10.00, (12.50, 1.34, 2.40), (12.20, 0.60, 0.95),   0, 30, "E_SETTLE"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -186,6 +196,7 @@ def mat(name, color):
 def build_materials():
     M["skin"] = mat("Skin", (0.78, 0.55, 0.40))
     M["hair"] = mat("Hair", (0.07, 0.05, 0.04))
+    M["face"] = mat("FaceFeatures", (0.05, 0.04, 0.04))
     M["stripe_y"] = mat("StripeYellow", (0.95, 0.74, 0.04))
     M["stripe_b"] = mat("StripeBlack", (0.05, 0.05, 0.06))
     M["shorts"] = mat("ShortsBlack", (0.06, 0.06, 0.07))
@@ -212,6 +223,7 @@ def build_materials():
 CAPSULES = []   # (Vector a, Vector b, radius, owner_name)
 BALLS = []      # (Vector centre, radius, name)
 HEADS = []      # (name, world centre, radius, root object)
+FACE_INFO = {}  # name -> (world head centre, radius, world forward)
 
 def _to_world(root, p):
     return root.matrix_world @ Vector(p) if False else \
@@ -326,6 +338,24 @@ def player(name, pos, yaw_deg, kit, pose=None, scale=0.82):
     nose.name = f"{name}_nose"
     nose.data.materials.append(M["skin"])
     nose.parent = root
+    # eyes and mouth: lightweight dark features so the face direction and
+    # the face itself read clearly on the proxy (owner requirement)
+    hx, hy, hz = j["head"]
+    for sgn, sname in ((1, "L"), (-1, "R")):
+        bpy.ops.mesh.primitive_cube_add(size=0.030,
+            location=(hx + hr * 0.80, hy + sgn * hr * 0.40, hz + hr * 0.14))
+        eye = bpy.context.active_object
+        eye.scale = (0.35, 0.65, 1.0)
+        eye.name = f"{name}_eye{sname}"
+        eye.data.materials.append(M["face"])
+        eye.parent = root
+    bpy.ops.mesh.primitive_cube_add(size=0.026,
+        location=(hx + hr * 0.90, hy, hz - hr * 0.42))
+    mouth = bpy.context.active_object
+    mouth.scale = (0.35, 1.25, 0.42)
+    mouth.name = f"{name}_mouth"
+    mouth.data.materials.append(M["face"])
+    mouth.parent = root
     seg(root, j["neck"], j["head"], 0.05 * scale + 0.008, M["skin"], f"{name}_neck")
     sock = M["sock_y"] if kit == "hero" else M["opp_white"]
     shorts = M["shorts"]
@@ -338,6 +368,8 @@ def player(name, pos, yaw_deg, kit, pose=None, scale=0.82):
         seg(root, j[f"ank{s}"], (j[f"ank{s}"][0] + 0.15 * scale, j[f"ank{s}"][1], 0.030), 0.042, M["boot"], f"{name}_boot{s}")
     bpy.context.view_layer.update()
     HEADS.append((name, _to_world(root, j["head"]), hr, root))
+    _fwd = Vector((math.cos(math.radians(yaw_deg)), math.sin(math.radians(yaw_deg)), 0))
+    FACE_INFO[name] = (_to_world(root, j["head"]), hr, _fwd)
     PLAYERS.append((root, len(PLAYERS) * 1.7))
     return root
 
@@ -682,7 +714,7 @@ def diagnose(out_dir):
         angvel = 0.0
         if prev_q is not None:
             angvel = math.degrees(prev_q.rotation_difference(q).angle) * FPS
-        rays = ray_sample(cam, scene, f) if (f % 4 == 1 or f in (93, 94, 95, 96, 97, 98, 209, 210, 215, 216, 217, 218)) else None
+        rays = ray_sample(cam, scene, f) if (f % 4 == 1 or f in (93, 94, 95, 96, 97, 98, 210, 211, 212, 213, 214, 215)) else None
         rows.append({
             "frame": f, "t": round(t, 3),
             "x": round(pos.x, 3), "y": round(pos.y, 3), "z": round(pos.z, 3),
@@ -700,24 +732,44 @@ def diagnose(out_dir):
             "occ_ball": round(rays["ball"], 3) if rays else "",
         })
         prev_pos, prev_vel, prev_q = pos, vel, q
+    # Face-recognisability time per hero (owner requirement: ~5 s total,
+    # 4 beats of 1.0-1.4 s). A frame counts when the hero's face is within
+    # 1.15 m, seen from within 55 deg of the face forward, and the head
+    # projects to at least 26% of frame height.
+    face_counts = {}
+    face_union = 0
+    for f in range(1, FRAMES + 1):
+        t = (f - 1) / FPS
+        pos, tgt, roll, lens = sample_camera(ch, t)
+        vfov = 2 * math.atan(10.125 / lens)
+        any_face = False
+        for hero in ("A_hero", "B_hero", "C_hero", "D_hero"):
+            centre, hr, fwd = FACE_INFO[hero]
+            to_cam = pos - centre
+            dist = to_cam.length
+            if dist > 1.15 or dist < 1e-6:
+                continue
+            if to_cam.normalized().dot(fwd) < 0.574:
+                continue
+            frac = 2 * math.atan(hr / dist) / vfov
+            if frac >= 0.26:
+                face_counts[hero] = face_counts.get(hero, 0) + 1
+                any_face = True
+        if any_face:
+            face_union += 1
     # Q05 projected occupancy at macro beats
-    scene.frame_set(6)
-    a_head = bpy.data.objects.get("A_hero_head")
-    if a_head:
-        macro_checks.append(("A_hero_face_height_frac@f6", round(projected_height_fraction(a_head, cam, scene), 3)))
-    scene.frame_set(67)
-    b_ball = bpy.data.objects.get("B_ball")
-    if b_ball:
-        macro_checks.append(("B_ball_height_frac@f67", round(projected_height_fraction(b_ball, cam, scene), 3)))
-    scene.frame_set(126)
-    c_head = bpy.data.objects.get("C_hero_head")
-    if c_head:
-        macro_checks.append(("C_hero_face_height_frac@f126", round(projected_height_fraction(c_head, cam, scene), 3)))
-    for df in (177, 183, 189):
-        scene.frame_set(df)
-        d_ball = bpy.data.objects.get("D_ball")
-        if d_ball:
-            macro_checks.append((f"D_ball_height_frac@f{df}", round(projected_height_fraction(d_ball, cam, scene), 3)))
+    for mf, obj_name, label in (
+        (16, "A_hero_head", "A_hero_face_height_frac@f16"),
+        (51, "B_ball", "B_ball_height_frac@f51"),
+        (70, "B_hero_head", "B_hero_face_height_frac@f70"),
+        (121, "C_hero_head", "C_hero_face_height_frac@f121"),
+        (170, "D_ball", "D_ball_height_frac@f170"),
+        (187, "D_hero_head", "D_hero_face_height_frac@f187"),
+    ):
+        scene.frame_set(mf)
+        o = bpy.data.objects.get(obj_name)
+        if o:
+            macro_checks.append((label, round(projected_height_fraction(o, cam, scene), 3)))
 
     import csv
     with open(os.path.join(out_dir, "camera_evaluated.csv"), "w", newline="") as fh:
@@ -743,11 +795,17 @@ def diagnose(out_dir):
         w.writerow(["min_z", min(r["z"] for r in rows)])
         w.writerow(["max_z", max(r["z"] for r in rows)])
         occ = [r for r in rows if r["occ_fg"] != ""]
-        wipe = max(occ, key=lambda r: r["occ_fg"])
-        w.writerow(["max_fg_occlusion", wipe["occ_fg"]])
-        w.writerow(["max_fg_occlusion_frame", wipe["frame"]])
+        for zname, zlo, zhi in (("wipe1", 90, 105), ("wipe2", 205, 220)):
+            zone = [r for r in occ if zlo <= r["frame"] <= zhi]
+            if zone:
+                wipe = max(zone, key=lambda r: r["occ_fg"])
+                w.writerow([f"max_fg_occlusion_{zname}", wipe["occ_fg"]])
+                w.writerow([f"max_fg_occlusion_{zname}_frame", wipe["frame"]])
         for k, v in macro_checks:
             w.writerow([k, v])
+        for hero in ("A_hero", "B_hero", "C_hero", "D_hero"):
+            w.writerow([f"face_time_{hero}_s", round(face_counts.get(hero, 0) / FPS, 2)])
+        w.writerow(["face_time_total_s", round(face_union / FPS, 2)])
     print("[diag] diagnostics written")
     for r in rows:
         if r["clearance"] < 0.05:
@@ -804,7 +862,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
         scene = bpy.context.scene
         scene.render.image_settings.file_format = "PNG"
-        frames = list(range(1, 241, 12)) + [33, 93, 94, 95, 96, 97, 98, 136, 137, 138, 141, 142, 183, 196, 197, 199, 215, 216, 217, 218]
+        frames = list(range(1, 241, 12)) + [16, 30, 51, 66, 70, 90, 94, 95, 96, 97, 110, 121, 134, 149, 158, 170, 180, 187, 193, 205, 211, 212, 213, 229]
         for f in sorted(set(frames)):
             scene.frame_set(f)
             scene.render.filepath = os.path.join(HERE, f"still_{f:03d}.png")

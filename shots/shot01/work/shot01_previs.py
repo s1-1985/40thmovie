@@ -376,6 +376,16 @@ def player(name, pos, yaw_deg, kit, pose=None, scale=0.82):
     mouth.name = f"{name}_mouth"
     mouth.data.materials.append(M["face"])
     mouth.parent = root
+    # simple ears (ChatGPT review: needed for the cheek/temple/ear macro)
+    for sgn, sname in ((1, "EarL"), (-1, "EarR")):
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.034 * scale + 0.006,
+            location=(hx - hr * 0.06, hy + sgn * hr * 0.94, hz + hr * 0.02),
+            segments=10, ring_count=8)
+        ear = bpy.context.active_object
+        ear.scale = (0.75, 0.38, 1.0)
+        ear.name = f"{name}_{sname}"
+        ear.data.materials.append(M["skin"])
+        ear.parent = root
     seg(root, j["neck"], j["head"], 0.05 * scale + 0.008, M["skin"], f"{name}_neck")
     sock = M["sock_y"] if kit == "hero" else M["opp_white"]
     shorts = M["shorts"]
@@ -428,6 +438,14 @@ POSE_RUN_HERO = {  # mid-stride: torso pitched, arms pumping, legs split
     "shR": (0.18, 0.23, 1.34), "elR": (-0.02, 0.44, 1.14), "wrR": (0.10, 0.34, 0.96),
     "kneeL": (0.42, -0.14, 0.46), "ankL": (0.30, -0.15, 0.05),
     "kneeR": (-0.34, 0.15, 0.52), "ankR": (-0.52, 0.17, 0.22),
+}
+POSE_PHOTO_RUN = {  # sample-photo faithful: R leg folded up behind, L leg
+    # reaching down-forward to plant, R fist at chest, L arm out for balance
+    "pelvis": (0.02, 0, 0.86), "neck": (0.17, 0, 1.32), "head": (0.23, 0, 1.48),
+    "shL": (0.12, -0.23, 1.30), "elL": (0.36, -0.30, 1.08), "wrL": (0.20, -0.04, 1.20),
+    "shR": (0.10, 0.23, 1.30), "elR": (-0.08, 0.48, 1.12), "wrR": (-0.30, 0.70, 0.96),
+    "kneeL": (-0.26, -0.22, 0.54), "ankL": (-0.10, -0.34, 0.80),
+    "kneeR": (0.26, 0.16, 0.50), "ankR": (0.52, 0.20, 0.05),
 }
 POSE_SHIELD_HERO = {  # side-on, back to the opponent, ball protected
     "pelvis": (0, 0, 0.92), "neck": (0.08, 0, 1.40), "head": (0.14, 0, 1.57),
@@ -498,7 +516,7 @@ def build_world():
     # Shot 01 cast (Issue #11): hero runs toward -X toward the blue-white
     # ball; the light-blue opponent is a supporting figure at the back-left,
     # never the subject. Layout reference (private): photos 233606 / 233561.
-    player("S_hero", (0, 0, 0), 168, "hero", POSE_RUN_HERO, scale=0.84)
+    player("S_hero", (0, 0, 0), 168, "hero", POSE_PHOTO_RUN, scale=0.84)
     player("S_opp", (-0.55, 1.55, 0), -44, M["opp_blue"], POSE_DUEL_OPP, scale=0.85)
     ball(world, (-1.05, 0.05, 0.11), 0.11, "S_ball")
     # blue pentagon patches on the ball (storyboard ball is blue-white)
@@ -1102,6 +1120,53 @@ def main():
             scene.render.filepath = os.path.join(HERE, f"sb_{f:03d}.png")
             bpy.ops.render.render(write_still=True)
         print("[v5] frames12 done")
+        return
+    if "--targets01" in argv:
+        setup_scene(384, 216, os.path.join(HERE, "shot01_preview.mp4"))
+        scene = bpy.context.scene
+        scene.render.image_settings.file_format = "PNG"
+        cam = bpy.data.objects["Camera"]
+        cam.animation_data_clear()
+        cam.rotation_mode = "QUATERNION"
+        def shot(fname, pos, tgt, roll, lens):
+            q, _u = frame_quaternion(Vector(pos), Vector(tgt),
+                                     math.radians(roll))
+            cam.location = Vector(pos)
+            cam.rotation_quaternion = q
+            cam.data.lens = lens
+            scene.render.filepath = os.path.join(HERE, fname)
+            bpy.ops.render.render(write_still=True)
+        HEAD01 = (-0.189, 0.040, 1.243)
+        shot("s01_t1.png", (-2.42, 0.16, 0.62), (0.02, 0.10, 0.72), -3, 21)
+        shot("s01_t2.png", (-1.15, -0.55, 0.20), (-0.75, 0.00, 0.15), -3, 20)
+        shot("s01_t3.png", (-0.625, -0.025, 1.183), HEAD01, 2, 26)
+        shot("s01_t4.png", (-0.22, -0.20, 1.24), (0.09, 1.27, 1.20), 3, 24)
+        T5 = ((0.33, -0.45, 1.08), (-3.20, 0.00, 0.70), 0, 21)
+        shot("s01_t5.png", *T5)
+        # provisional next shot: same viewpoint, current subjects hidden,
+        # one anonymous player approaching from the depth
+        player("N_next", (-6.5, 0.6, 0), 12, M["opp_white"],
+               POSE_PHOTO_RUN, scale=0.85)
+        for ob in bpy.data.objects:
+            if ob.name.startswith(("S_", "P_")):
+                ob.hide_render = True
+        shot("s01_t5_nextbg.png", *T5)
+        for ob in bpy.data.objects:
+            if ob.name.startswith(("S_", "P_")):
+                ob.hide_render = False
+            if ob.name.startswith("N_next"):
+                ob.hide_render = True
+        # magenta variant of T5 (key opening; FLAT + Standard for pure key)
+        bpy.context.scene.view_settings.view_transform = "Standard"
+        bpy.context.scene.display.shading.light = "FLAT"
+        bpy.context.scene.display.shading.color_type = "MATERIAL"
+        mag = mat("MagentaKey", (1.0, 0.0, 1.0))
+        for o in bpy.data.objects:
+            if o.name.startswith(("Backdrop_", "Treeline_")) and o.data.materials:
+                o.data.materials[0] = mag
+        scene.world.color = (1.0, 0.0, 1.0)
+        shot("s01_t5_magenta.png", *T5)
+        print("[shot01] target stills done")
         return
     if "--stills01" in argv:
         setup_scene(384, 216, os.path.join(HERE, "shot01_preview.mp4"))

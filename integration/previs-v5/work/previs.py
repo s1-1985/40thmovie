@@ -48,17 +48,18 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 # ---------------------------------------------------------------------------
 WAYPOINTS = [
     # A face beat 0.00-1.30: slow arc across the hero's front (SE -> E)
-    (0.00, (0.86, -0.42, 1.34), (0.18, 0.00, 1.30), -10, 27, "A_FACE"),
-    (0.65, (0.88, -0.14, 1.32), (0.17, 0.01, 1.30),  -7, 27, "A_FACE"),
-    (1.30, (0.84,  0.10, 1.31), (0.16, 0.02, 1.29),  -4, 26, "A_FACE"),
+    (0.00, (0.84, -0.38, 1.31), (0.17, 0.01, 1.30), -10, 27, "A_FACE"),
+    (0.60, (0.76, -0.14, 1.30), (0.16, 0.02, 1.30),  -7, 27, "A_FACE"),
+    (1.00, (0.88, -0.42, 1.16), (0.14, 0.00, 1.22), -12, 25, "A_DESCEND"),
+    (1.30, (0.94, -0.46, 0.90), (0.30, -0.20, 0.55), -20, 22, "A_DESCEND"),
     # A->B transition: drop past feet/ball, accelerate east
-    (1.55, (1.00, -0.35, 0.72), (1.60, -0.80, 0.15), -24, 20, "AB_DROP"),
+    (1.55, (1.05, -0.55, 0.55), (1.60, -0.80, 0.15), -24, 20, "AB_DROP"),
     (1.80, (1.55, -0.90, 0.35), (3.15, -1.22, 0.11), -14, 20, "AB_SWING"),
     (2.10, (2.45, -1.05, 0.30), (3.15, -1.22, 0.11),  -4, 22, "B_BALL_GLIDE"),
     # B face beat 2.10-3.40: rise from the ball, drift across the front
-    (2.28, (3.05, -1.30, 0.72), (3.08, -1.45, 0.85),   0, 24, "B_RISE"),
-    (2.55, (3.68, -1.47, 1.21), (3.05, -1.48, 1.21),   4, 26, "B_FACE"),
-    (3.00, (3.62, -1.28, 1.22), (3.05, -1.48, 1.21),   6, 26, "B_FACE"),
+    (2.35, (3.10, -1.28, 0.78), (3.02, -1.47, 0.82),   0, 24, "B_RISE"),
+    (2.70, (3.66, -1.44, 1.21), (3.05, -1.48, 1.21),   4, 26, "B_FACE"),
+    (3.05, (3.62, -1.28, 1.22), (3.05, -1.48, 1.21),   6, 26, "B_FACE"),
     (3.50, (3.48, -1.01, 1.21), (3.05, -1.48, 1.21),   5, 26, "B_FACE"),
     # B->C transition: under the presser's raised arm (wipe 1)
     (3.75, (3.83, -0.88, 0.94), (4.05, -0.80, 1.15),  20, 18, "BC_APPROACH"),
@@ -212,6 +213,8 @@ def build_materials():
     M["pitch2"] = mat("PitchDark", (0.30, 0.37, 0.19))
     M["line"] = mat("PitchLine", (0.88, 0.88, 0.86))
     M["mote"] = mat("MoteLight", (1.0, 0.96, 0.82))
+    M["mote_gold"] = mat("MoteGold", (1.0, 0.83, 0.35))
+    M["mote_blue"] = mat("MotePaleBlue", (0.78, 0.87, 1.0))
     M["sweat"] = mat("Sweat", (0.85, 0.92, 1.0))
     M["grass_p"] = mat("GrassParticle", (0.40, 0.62, 0.22))
     M["dirt_p"] = mat("DirtParticle", (0.50, 0.38, 0.22))
@@ -521,11 +524,18 @@ def build_particles(world):
         return o
     player_xy = [(0, 0), (0.55, 0.35), (2.9, -1.55), (4.2, -0.35), (5.6, 1.4),
                  (6.45, 2.45), (7.3, 0.75), (8.6, -0.8), (9.2, -0.3), (12.2, 0.6)]
-    # sweat: within 0.55 m of a player, chest/head height
+    # sweat: half concentrated around the face/hair (storyboard rule),
+    # the rest around the body; always near a player
     for i in range(70):
         px, py = player_xy[i % len(player_xy)]
+        if i < 35:
+            mote(air, (px + random.uniform(-0.40, 0.40), py + random.uniform(-0.40, 0.40),
+                       random.uniform(1.02, 1.68)),
+                 (0.004, 0.004, random.uniform(0.006, 0.015)), M["sweat"],
+                 (random.uniform(0, 3), random.uniform(0, 3), random.uniform(0, 3)))
+            continue
         mote(air, (px + random.uniform(-0.55, 0.55), py + random.uniform(-0.55, 0.55),
-                   random.uniform(0.7, 1.7)),
+                   random.uniform(0.7, 1.3)),
              (0.004, 0.004, random.uniform(0.006, 0.015)), M["sweat"],
              (random.uniform(0, 3), random.uniform(0, 3), random.uniform(0, 3)))
     # ambient light motes along the corridor (sparse)
@@ -546,9 +556,10 @@ def build_particles(world):
     streak_x = [random.uniform(3.6, 5.2) for _ in range(10)] + \
                [random.uniform(9.6, 11.2) for _ in range(10)] + \
                [random.uniform(-0.5, 13.5) for _ in range(8)]
-    for x in streak_x:
+    streak_mats = [M["mote_gold"], M["mote"], M["mote_blue"]]
+    for i, x in enumerate(streak_x):
         mote(air, (x, random.uniform(-1.8, 2.2), random.uniform(0.3, 2.1)),
-             (random.uniform(0.15, 0.45), 0.004, 0.004), M["mote"],
+             (random.uniform(0.12, 0.60), 0.004, 0.004), streak_mats[i % 3],
              (0, random.uniform(-0.25, 0.25), random.uniform(-0.3, 0.3)))
     # independent slow drift for the air group (subjects' own clock)
     air.keyframe_insert("location", frame=1)
@@ -868,6 +879,17 @@ def main():
             scene.render.filepath = os.path.join(HERE, f"still_{f:03d}.png")
             bpy.ops.render.render(write_still=True)
         print(f"[v5] stills done: {len(set(frames))}")
+        return
+    if "--frames12" in argv:
+        setup_scene(384, 216, os.path.join(HERE, "previs_v5_preview.mp4"))
+        bpy.ops.wm.save_as_mainfile(filepath=blend_path)
+        scene = bpy.context.scene
+        scene.render.image_settings.file_format = "PNG"
+        for f in (8, 24, 42, 60, 77, 96, 121, 151, 169, 186, 207, 229):
+            scene.frame_set(f)
+            scene.render.filepath = os.path.join(HERE, f"sb_{f:03d}.png")
+            bpy.ops.render.render(write_still=True)
+        print("[v5] frames12 done")
         return
     if "--preview" in argv:
         setup_scene(384, 216, os.path.join(HERE, "previs_v5_preview.mp4"))

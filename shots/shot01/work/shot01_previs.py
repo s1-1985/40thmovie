@@ -134,14 +134,15 @@ class Channel:
     def __call__(self, t):
         return pchip(self.x, self.y, self.m, t)
 
-def build_channels():
-    ts = [w[0] for w in WAYPOINTS]
+def build_channels(wps=None):
+    wps = WAYPOINTS if wps is None else wps
+    ts = [w[0] for w in wps]
     ch = {}
     for axis in range(3):
-        ch[f"p{axis}"] = Channel(ts, [w[1][axis] for w in WAYPOINTS])
-        ch[f"t{axis}"] = Channel(ts, [w[2][axis] for w in WAYPOINTS])
-    ch["roll"] = Channel(ts, [float(w[3]) for w in WAYPOINTS])
-    ch["lens"] = Channel(ts, [float(w[4]) for w in WAYPOINTS])
+        ch[f"p{axis}"] = Channel(ts, [w[1][axis] for w in wps])
+        ch[f"t{axis}"] = Channel(ts, [w[2][axis] for w in wps])
+    ch["roll"] = Channel(ts, [float(w[3]) for w in wps])
+    ch["lens"] = Channel(ts, [float(w[4]) for w in wps])
     return ch
 
 def sample_camera(ch, t):
@@ -601,6 +602,126 @@ def build_camera():
     return cam
 
 # ---------------------------------------------------------------------------
+# Shot 01 video phase (Issue #11): continuous 5 s / 120 f through the
+# approved still compositions. (t, pos, target, roll_deg, lens, beat)
+# ---------------------------------------------------------------------------
+FRAMES01 = 120
+WAYPOINTS01 = [
+    (0.00, (-0.85, -2.30, 0.70), (0.05, 0.20, 0.85), -3, 23, "01 layout"),
+    (0.65, (-1.08, -2.02, 0.68), (0.02, 0.15, 0.82), -3, 23, "01 drift"),
+    (1.05, (-1.58, -0.78, 0.30), (-0.35, 0.02, 0.42), -5, 21, "02 approach"),
+    (1.25, (-1.75, -0.42, 0.24), (0.05, 0.00, 0.60), -6, 20, "02 ball graze"),
+    (1.55, (-1.45, -0.30, 0.26), (-0.10, 0.00, 0.75), -3, 20, "03 rise start"),
+    (1.85, (-1.35, -0.55, 0.45), (0.00, 0.00, 0.72), 2, 17, "03 climb"),
+    (2.05, (-0.88, -0.40, 1.28), (-0.12, 0.02, 1.29), 3, 26, "04 face arrive"),
+    (2.60, (-0.72, -0.30, 1.34), (-0.10, 0.02, 1.31), 3, 26, "04 face"),
+    (3.35, (-0.75, 0.30, 1.25), (0.05, 0.00, 1.15), 6, 24, "04 face drift end"),
+    (3.60, (-0.64, 0.36, 1.26), (-0.16, 0.03, 1.26), 10, 20, "05 lookback start"),
+    (3.90, (-0.52, 0.30, 1.24), (-0.27, -1.28, 1.10), 14, 16, "05 graze"),
+    (4.25, (-0.42, 0.10, 0.95), (-3.20, -0.55, 0.80), 6, 16, "06 exit mid"),
+    (4.60, (-1.02, -0.42, 1.02), (-3.90, -0.32, 0.80), 5, 20, "06 opening"),
+    (5.00, (-1.55, -0.55, 1.05), (-4.20, -0.20, 0.80), 5, 22, "06 opening end"),
+]
+
+def build_camera01():
+    ch = build_channels(WAYPOINTS01)
+    data = bpy.data.cameras.new("Camera")
+    data.sensor_width = 36
+    data.sensor_fit = "HORIZONTAL"
+    data.clip_start = 0.04
+    data.clip_end = 200
+    cam = bpy.data.objects.new("Camera", data)
+    bpy.context.collection.objects.link(cam)
+    bpy.context.scene.camera = cam
+    cam.rotation_mode = "QUATERNION"
+    prev_q, prev_up = None, None
+    for f in range(1, FRAMES01 + 1):
+        t = (f - 1) / FPS
+        pos, tgt, roll, lens = sample_camera(ch, t)
+        q, prev_up = frame_quaternion(pos, tgt, roll, prev_q, prev_up)
+        prev_q = q
+        cam.location = pos
+        cam.rotation_quaternion = q
+        cam.keyframe_insert("location", frame=f)
+        cam.keyframe_insert("rotation_quaternion", frame=f)
+        data.lens = lens
+        data.keyframe_insert("lens", frame=f)
+    for owner in (cam, data):
+        if owner.animation_data and owner.animation_data.action:
+            for fc in owner.animation_data.action.fcurves:
+                for kp in fc.keyframe_points:
+                    kp.interpolation = "LINEAR"
+    bpy.context.scene.frame_end = FRAMES01
+    return cam
+
+def diagnose01(out_dir):
+    """Light diagnostics for Shot 01: capsule clearance (with substeps),
+    camera speed / angular velocity, and the hero's recognisable-face time
+    (same metric as Ver.5: <=1.15 m, within 55 deg of face forward,
+    head >= 26% of frame height)."""
+    import csv as _csv
+    ch = build_channels(WAYPOINTS01)
+    rows = []
+    prev_pos, prev_q, prev_up = None, None, None
+    min_clr, min_who, min_f = 1e9, "", 0
+    speeds = []
+    face_n, run, run_max = 0, 0, 0
+    centre, hr, fwd = FACE_INFO["S_hero"]
+    for f in range(1, FRAMES01 + 1):
+        t = (f - 1) / FPS
+        pos, tgt, roll, lens = sample_camera(ch, t)
+        q, prev_up = frame_quaternion(pos, tgt, roll, prev_q, prev_up)
+        clr, who = clearance_at(pos)
+        for s in (0.25, 0.5, 0.75):
+            p2, _t2, _r2, _l2 = sample_camera(ch, min(t + s / FPS, 5.0))
+            c2, w2 = clearance_at(p2)
+            if c2 < clr:
+                clr, who = c2, w2
+        if clr < min_clr:
+            min_clr, min_who, min_f = clr, who, f
+        speed = (pos - prev_pos).length * FPS if prev_pos is not None else 0.0
+        speeds.append(speed)
+        angvel = math.degrees(prev_q.rotation_difference(q).angle) * FPS if prev_q is not None else 0.0
+        vfov = 2 * math.atan(10.125 / lens)
+        to_cam = pos - centre
+        dist = to_cam.length
+        is_face = (dist <= 1.15 and to_cam.normalized().dot(fwd) >= 0.574
+                   and 2 * math.atan(hr / dist) / vfov >= 0.26)
+        if is_face:
+            face_n += 1
+            run += 1
+            run_max = max(run_max, run)
+        else:
+            run = 0
+        rows.append({"frame": f, "t": round(t, 3), "speed": round(speed, 3),
+                     "angvel_dps": round(angvel, 1), "clearance": round(clr, 3),
+                     "clear_who": who, "face": int(is_face)})
+        prev_pos, prev_q = pos, q
+    with open(os.path.join(out_dir, "shot01_camera.csv"), "w", newline="") as fh:
+        w = _csv.writer(fh)
+        w.writerow(["frame", "t", "pos_x", "pos_y", "pos_z", "tgt_x", "tgt_y",
+                    "tgt_z", "roll_deg", "lens_mm"])
+        for f in range(1, FRAMES01 + 1):
+            t = (f - 1) / FPS
+            pos, tgt, roll, lens = sample_camera(ch, t)
+            w.writerow([f, round(t, 3), round(pos.x, 3), round(pos.y, 3),
+                        round(pos.z, 3), round(tgt.x, 3), round(tgt.y, 3),
+                        round(tgt.z, 3), round(math.degrees(roll), 1),
+                        round(lens, 1)])
+    with open(os.path.join(out_dir, "shot01_diagnostics.csv"), "w", newline="") as fh:
+        w = _csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    sp = sorted(speeds[1:])
+    p10 = sp[int(0.10 * (len(sp) - 1))]
+    p90 = sp[int(0.90 * (len(sp) - 1))]
+    print(f"[diag01] min clearance {min_clr:.3f} m @f{min_f} ({min_who})")
+    print(f"[diag01] speed p10 {p10:.2f} / p90 {p90:.2f} / max {max(sp):.2f} m/s, "
+          f"end speed {speeds[-1]:.2f} m/s")
+    print(f"[diag01] face time {face_n / FPS:.2f} s, longest run {run_max / FPS:.2f} s")
+    print(f"[diag01] max angvel {max(r['angvel_dps'] for r in rows):.0f} deg/s")
+
+# ---------------------------------------------------------------------------
 # Diagnostics (Claude's method, transplanted to this scene)
 # ---------------------------------------------------------------------------
 def _seg_point_dist(p, a, b):
@@ -860,6 +981,47 @@ def main():
     bpy.ops.outliner.orphans_purge(do_recursive=True)
     build_world()
     apply_micro_motion()
+    if any(a in argv for a in ("--video01", "--video01-magenta", "--video01-bg",
+                               "--diagnose01")):
+        build_camera01()
+        bpy.context.scene.frame_end = FRAMES01
+        if "--diagnose01" in argv:
+            setup_scene(384, 216, os.path.join(HERE, "shot01_normal.mp4"))
+            bpy.context.scene.frame_end = FRAMES01
+            bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "shot01.blend"))
+            diagnose01(HERE)
+            return
+        if "--video01-magenta" in argv:
+            bpy.context.scene.view_settings.view_transform = "Standard"
+            bpy.context.scene.display.shading.light = "FLAT"
+            bpy.context.scene.display.shading.color_type = "MATERIAL"
+            mag = mat("MagentaKey", (1.0, 0.0, 1.0))
+            for ob in bpy.data.objects:
+                if ob.name.startswith(("Backdrop_", "Treeline_")) and ob.data.materials:
+                    ob.data.materials[0] = mag
+            if bpy.context.scene.world:
+                bpy.context.scene.world.color = (1.0, 0.0, 1.0)
+            setup_scene(384, 216, os.path.join(HERE, "shot01_magenta.mp4"))
+            bpy.context.scene.display.shading.light = "FLAT"
+            bpy.context.scene.frame_end = FRAMES01
+            bpy.ops.render.render(animation=True)
+            print("[s01] magenta video done")
+            return
+        if "--video01-bg" in argv:
+            for ob in bpy.data.objects:
+                if ob.name.startswith(("S_", "P_")):
+                    ob.hide_render = True
+            setup_scene(384, 216, os.path.join(HERE, "shot01_nextbg.mp4"))
+            bpy.context.scene.frame_end = FRAMES01
+            bpy.ops.render.render(animation=True)
+            print("[s01] next-shot background video done")
+            return
+        setup_scene(384, 216, os.path.join(HERE, "shot01_normal.mp4"))
+        bpy.context.scene.frame_end = FRAMES01
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.join(HERE, "shot01.blend"))
+        bpy.ops.render.render(animation=True)
+        print("[s01] normal video done")
+        return
     build_camera()
     blend_path = os.path.join(HERE, "previs_v5.blend")
     if "--diagnose" in argv:
@@ -905,9 +1067,9 @@ def main():
             ("f03", (-1.35, -0.55, 0.45), (0.0, 0.0, 0.72), 2, 17),
             ("f04", (-0.72, -0.30, 1.34), (-0.10, 0.02, 1.31), 3, 26),
             ("x2",  (-0.75, 0.30, 1.25), (0.05, 0.0, 1.15), 6, 24),
-            ("f05", (0.55, -0.62, 1.18), (-1.60, -0.35, 0.85), 12, 22),
-            ("x3",  (0.62, -0.50, 1.12), (-2.60, -0.20, 0.85), 8, 22),
-            ("f06", (0.42, -0.42, 1.10), (-3.00, -0.25, 0.80), 5, 22),
+            ("f05", (-0.52, 0.30, 1.24), (-0.27, -1.28, 1.10), 14, 16),
+            ("x3",  (-0.42, 0.10, 0.95), (-3.20, -0.55, 0.80), 6, 16),
+            ("f06", (-1.55, -0.55, 1.05), (-4.20, -0.20, 0.80), 5, 22),
         ]
         prev_q, prev_up = None, None
         for name, pos, tgt, roll, lens in STILLS:
@@ -921,6 +1083,7 @@ def main():
             bpy.ops.render.render(write_still=True)
         # magenta variant of the exit frame: far background only is keyed;
         # FLAT shading so the key colour has no shading variation (Issue #11)
+        bpy.context.scene.view_settings.view_transform = "Standard"
         bpy.context.scene.display.shading.light = "FLAT"
         bpy.context.scene.display.shading.color_type = "MATERIAL"
         mag = mat("MagentaKey", (1.0, 0.0, 1.0))

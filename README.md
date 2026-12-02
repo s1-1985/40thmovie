@@ -1,7 +1,7 @@
 # 40thmovie — 映像演出研究・プリビズ制作
 
 ## 目的
-参考動画を複数のAIが独立に分析し、映像監督の意図をBlenderで実装可能な設計へ変換する。制作工程は ChatGPT/Claude/Gemini/Muse の独立分析 → 統合設計 → Muse + Blender のプリビズ → Gemini の実写化。
+参考動画を複数のAIが独立に分析し、映像監督の意図をBlenderで実装可能な設計へ変換する。制作工程は ChatGPT/Claude/Gemini/Muse の独立分析 → ラフ絵コンテ → 技術・統合設計 → Muse + Blender の軽量プリビズ → 絵コンテとの比較検証 → Gemini の実写化。
 
 ## 共通条件
 - 10秒、横16:9、ワンカット風。人物は超スロー、カメラは大胆な三次元移動。
@@ -21,3 +21,6 @@
 | Muse | analysis/muse | analyses/muse/ |
 
 共通の依頼仕様は [ANALYSIS_TASK.md](ANALYSIS_TASK.md)。統合設計は別ブランチ integration/previs-v5 で実施する予定。
+
+## 制作標準（2026-12-02）
+今後は [絵コンテ先行方式](docs/STORYBOARD_FIRST.md) を必須とする。[V5-R3の12コマ記録](docs/V5_R3_ROUGH_STORYBOARD.md) と [模式図](docs/storyboard_template.svg) を共通フォーマットの参考とする。絵コンテは演出、実写真は本人性、承認プリビズはカメラワークの正本。実装前に絵コンテを確認し、軽量レンダーと目標構図を比較する。

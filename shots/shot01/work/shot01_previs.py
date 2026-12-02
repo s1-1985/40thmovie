@@ -343,7 +343,10 @@ def player(name, pos, yaw_deg, kit, pose=None, scale=0.82):
     hair.name = f"{name}_hair"
     hair.data.materials.append(M["hair"])
     hair.parent = root
-    if name == "B_hero":
+    if name == "S_hero":
+        hair.scale = (1.06, 1.06, 0.98)
+        hair.location.z += 0.012 * scale
+    elif name == "B_hero":
         hair.scale = (1, 1, 0.95)
     elif name == "C_hero":
         hair.location.x += 0.02
@@ -517,8 +520,8 @@ def build_world():
     # ball; the light-blue opponent is a supporting figure at the back-left,
     # never the subject. Layout reference (private): photos 233606 / 233561.
     player("S_hero", (0, 0, 0), 168, "hero", POSE_PHOTO_RUN, scale=0.84)
-    player("S_opp", (-0.55, 1.55, 0), -44, M["opp_blue"], POSE_DUEL_OPP, scale=0.85)
-    ball(world, (-1.05, 0.05, 0.11), 0.11, "S_ball")
+    player("S_opp", (-0.38, 1.42, 0), -44, M["opp_blue"], POSE_DUEL_OPP, scale=0.85)
+    ball(world, (-1.03, 0.22, 0.11), 0.11, "S_ball")
     # blue pentagon patches on the ball (storyboard ball is blue-white)
     for dx, dy, dz in [(0, 0, 0.104), (-0.072, 0.058, 0.058), (0.078, -0.052, 0.052)]:
         bpy.ops.mesh.primitive_cylinder_add(vertices=5, radius=0.047, depth=0.006,
@@ -1137,26 +1140,41 @@ def main():
             scene.render.filepath = os.path.join(HERE, fname)
             bpy.ops.render.render(write_still=True)
         HEAD01 = (-0.189, 0.040, 1.243)
-        shot("s01_t1.png", (-2.42, 0.16, 0.62), (0.02, 0.10, 0.72), -3, 21)
-        shot("s01_t2.png", (-1.15, -0.55, 0.20), (-0.75, 0.00, 0.15), -3, 20)
+        # T1: photo occupancy - hero fills most of the frame height,
+        # ball front-left fully in frame, opponent at the left edge
+        shot("s01_t1.png", (-2.05, -0.06, 0.50), (0.02, 0.04, 0.42), -3, 20)
+        # T2: ball + spike macro; opponent's legs hidden behind the ball
+        shot("s01_t2.png", (-1.40, -0.39, 0.17), (-0.86, 0.04, 0.12), -3, 20)
+        # T3: face close-up at the photo angle (kept from v1)
         shot("s01_t3.png", (-0.625, -0.025, 1.183), HEAD01, 2, 26)
-        shot("s01_t4.png", (-0.22, -0.20, 1.24), (0.09, 1.27, 1.20), 3, 24)
-        T5 = ((0.33, -0.45, 1.08), (-3.20, 0.00, 0.70), 0, 21)
+        # T4: gaze leads forward; cheek/ear/head-roundness crosses the
+        # LEFT frame edge only - centre opens to the depth.
+        # a = just before, b = closest approach, c = just after
+        shot("s01_t4a.png", (-0.42, -0.36, 1.24), (0.99, 1.05, 1.17), 3, 22)
+        shot("s01_t4b.png", (-0.332, -0.249, 1.225), (1.20, 1.037, 1.15), 3, 22)
+        shot("s01_t4c.png", (-0.26, -0.22, 1.22), (1.55, 0.625, 1.16), 3, 22)
+        # T5: just after - his arm sweeps centre to the left edge,
+        # the travel direction opens beyond
+        T5 = ((0.30, -0.50, 1.08), (-3.55, -0.45, 0.50), 0, 20)
         shot("s01_t5.png", *T5)
-        # provisional next shot: same viewpoint, current subjects hidden,
-        # one anonymous player approaching from the depth
-        player("N_next", (-6.5, 0.6, 0), 12, M["opp_white"],
-               POSE_PHOTO_RUN, scale=0.85)
+        # provisional next shot in 3 approach stages (same viewpoint,
+        # current subjects hidden, anonymous player grounded in depth)
+        nxt = player("N_next", (-7.09, 0.80, 0), -10, M["opp_white"],
+                     POSE_PHOTO_RUN, scale=0.85)
         for ob in bpy.data.objects:
             if ob.name.startswith(("S_", "P_")):
                 ob.hide_render = True
-        shot("s01_t5_nextbg.png", *T5)
+        for i, p in enumerate(((-7.09, 0.80, 0), (-4.62, 0.37, 0),
+                               (-2.85, 0.06, 0)), 1):
+            nxt.location = p
+            bpy.context.view_layer.update()
+            shot(f"s01_t5_nextbg{i}.png", *T5)
         for ob in bpy.data.objects:
             if ob.name.startswith(("S_", "P_")):
                 ob.hide_render = False
             if ob.name.startswith("N_next"):
                 ob.hide_render = True
-        # magenta variant of T5 (key opening; FLAT + Standard for pure key)
+        # magenta variant of T5 (key opening; FLAT + Standard)
         bpy.context.scene.view_settings.view_transform = "Standard"
         bpy.context.scene.display.shading.light = "FLAT"
         bpy.context.scene.display.shading.color_type = "MATERIAL"
@@ -1166,7 +1184,7 @@ def main():
                 o.data.materials[0] = mag
         scene.world.color = (1.0, 0.0, 1.0)
         shot("s01_t5_magenta.png", *T5)
-        print("[shot01] target stills done")
+        print("[shot01] target stills v2 done")
         return
     if "--stills01" in argv:
         setup_scene(384, 216, os.path.join(HERE, "shot01_preview.mp4"))

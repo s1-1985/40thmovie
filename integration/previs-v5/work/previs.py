@@ -48,45 +48,47 @@ HERE = os.path.dirname(os.path.abspath(__file__)) if "__file__" in globals() els
 # ---------------------------------------------------------------------------
 WAYPOINTS = [
     # A face beat 0.00-1.30: slow arc across the hero's front (SE -> E)
-    (0.00, (0.84, -0.38, 1.31), (0.17, 0.01, 1.30), -10, 27, "A_FACE"),
-    (0.60, (0.76, -0.14, 1.30), (0.16, 0.02, 1.30),  -7, 27, "A_FACE"),
+    (0.00, (0.68, -0.44, 1.22), (0.16, 0.04, 1.26), -10, 21, "A_FACE"),
+    (0.60, (0.76, -0.14, 1.30), (0.16, 0.02, 1.30),  -7, 24, "A_FACE"),
     (1.00, (0.88, -0.42, 1.16), (0.14, 0.00, 1.22), -12, 25, "A_DESCEND"),
     (1.30, (0.94, -0.46, 0.90), (0.30, -0.20, 0.55), -20, 22, "A_DESCEND"),
     # A->B transition: drop past feet/ball, accelerate east
-    (1.55, (1.05, -0.55, 0.55), (1.60, -0.80, 0.15), -24, 20, "AB_DROP"),
-    (1.80, (1.55, -0.90, 0.35), (3.15, -1.22, 0.11), -14, 20, "AB_SWING"),
-    (2.10, (2.45, -1.05, 0.30), (3.15, -1.22, 0.11),  -4, 22, "B_BALL_GLIDE"),
+    (1.55, (1.05, -0.55, 0.78), (2.60, -1.08, 0.10), -24, 20, "AB_DROP"),
+    (1.80, (1.70, -0.95, 0.55), (2.20, -1.02, 0.08), -14, 20, "AB_SWING"),
+    (2.10, (2.60, -1.09, 0.24), (3.15, -1.22, 0.11),  -4, 22, "B_BALL_GLIDE"),
     # B face beat 2.10-3.40: rise from the ball, drift across the front
+    (2.22, (2.85, -1.18, 0.55), (3.10, -1.35, 0.45),  -2, 23, "B_RISE_LOW"),
     (2.35, (3.10, -1.28, 0.78), (3.02, -1.47, 0.82),   0, 24, "B_RISE"),
     (2.70, (3.66, -1.44, 1.21), (3.05, -1.48, 1.21),   4, 26, "B_FACE"),
     (3.05, (3.62, -1.28, 1.22), (3.05, -1.48, 1.21),   6, 26, "B_FACE"),
     (3.50, (3.48, -1.01, 1.21), (3.05, -1.48, 1.21),   5, 26, "B_FACE"),
     # B->C transition: under the presser's raised arm (wipe 1)
-    (3.75, (3.83, -0.88, 0.94), (4.05, -0.80, 1.15),  20, 18, "BC_APPROACH"),
-    (4.00, (4.13, -0.60, 1.04), (4.19, -0.35, 1.10),  30, 18, "BC_UNDER_ARM"),
-    (4.15, (4.58, -0.54, 1.13), (5.81, 1.46, 1.29),  24, 20, "BC_WIPE_EXIT"),
-    (4.40, (5.45,  0.35, 1.22), (5.81, 1.46, 1.29),  14, 24, "C_APPROACH"),
+    (3.58, (3.72, -1.22, 1.05), (3.05, -1.48, 1.21),  12, 22, "BC_LOOKBACK"),
+    (3.85, (4.01, -1.08, 0.94), (4.55, 0.55, 1.22),  20, 18, "BC_APPROACH"),
+    (4.05, (4.15, -0.65, 0.98), (5.81, 1.46, 1.29),  30, 18, "BC_UNDER_ARM"),
+    (4.20, (4.58, -0.54, 1.13), (5.81, 1.46, 1.29),  24, 20, "BC_WIPE_EXIT"),
+    (4.42, (5.45,  0.35, 1.22), (5.81, 1.46, 1.29),  14, 24, "C_APPROACH"),
     # C face beat 4.30-5.60: alongside the run, drift across the front
     (4.70, (6.46,  1.35, 1.30), (5.81, 1.46, 1.29),  10, 27, "C_FACE"),
     (5.65, (6.32,  1.89, 1.31), (5.81, 1.46, 1.29),   4, 27, "C_FACE"),
     # C->D transition: overhead climb with the single roll reversal, dive
-    (5.95, (6.55,  1.30, 1.90), (7.30, 0.55, 0.60),  -8, 22, "CD_RISE"),
-    (6.25, (6.95,  1.05, 2.15), (7.95, 0.05, 0.35), -30, 18, "CD_OVERHEAD"),
-    (6.55, (7.30,  0.55, 2.32), (8.95, -0.95, 0.11), -52, 18, "CD_PEAK"),
+    (5.95, (6.55,  1.30, 1.90), (7.60, 0.30, 0.55),  -8, 22, "CD_RISE"),
+    (6.25, (6.90,  0.80, 2.15), (8.95, -0.95, 0.11), -30, 18, "CD_OVERHEAD"),
+    (6.55, (7.35,  0.30, 2.32), (8.95, -0.95, 0.11), -52, 18, "CD_PEAK"),
     (6.85, (7.75, -0.25, 1.45), (8.95, -0.95, 0.11), -34, 20, "D_DIVE"),
     # D face beat 6.75-8.05: ball graze at the feet, rise to the face, drift
     (7.20, (8.68, -0.84, 0.26), (9.10, -0.98, 0.12), -10, 22, "D_BALL_GRAZE"),
-    (7.45, (9.25, -1.38, 0.70), (9.05, -0.97, 0.35),   0, 24, "D_RISE"),
+    (7.45, (9.30, -1.34, 0.68), (9.30, -1.00, 0.30),   0, 24, "D_RISE"),
     (7.70, (9.35, -1.05, 1.30), (8.71, -0.88, 1.31),   6, 27, "D_FACE"),
     (8.15, (8.95, -1.55, 1.28), (8.71, -0.88, 1.31),   2, 27, "D_FACE"),
     # D->E transition: sleeve wipe 2 past the late joiner, huddle release
-    (8.40, (9.55, -1.15, 1.22), (10.30, -0.55, 1.05),  10, 26, "DE_TURN1"),
-    (8.65, (9.95, -0.90, 1.26), (10.99, -0.39, 0.95),  14, 24, "DE_TURN2"),
-    (8.90, (10.92, -0.57, 1.18), (10.99, -0.39, 0.95),  17, 22, "DE_WIPE2"),
-    (9.10, (11.35, -0.80, 1.65), (12.20, 0.60, 0.95),  10, 24, "DE_EXIT"),
-    (9.45, (11.60, 0.25, 2.28), (12.20, 0.60, 0.95),   6, 26, "E_APPROACH"),
-    (9.75, (12.32, 1.22, 2.39), (12.20, 0.60, 0.95),   2, 28, "E_OVER"),
-    (10.00, (12.50, 1.34, 2.40), (12.20, 0.60, 0.95),   0, 30, "E_SETTLE"),
+    (8.40, (9.50, -1.25, 1.20), (10.55, -0.70, 1.00),  10, 26, "DE_TURN1"),
+    (8.65, (10.05, -0.88, 1.24), (10.99, -0.39, 0.95),  14, 24, "DE_TURN2"),
+    (8.90, (10.95, -0.52, 1.16), (10.99, -0.39, 0.95),  17, 22, "DE_WIPE2"),
+    (9.10, (11.50, -0.55, 1.85), (12.20, 0.60, 0.95),  10, 24, "DE_EXIT"),
+    (9.45, (11.55, 0.70, 2.55), (12.20, 0.60, 0.95),   6, 26, "E_APPROACH"),
+    (9.75, (12.62, 1.66, 2.62), (12.20, 0.60, 0.95),   2, 24, "E_OVER"),
+    (10.00, (12.80, 1.74, 2.65), (12.20, 0.60, 0.95),   0, 24, "E_SETTLE"),
 ]
 
 # ---------------------------------------------------------------------------
@@ -158,8 +160,14 @@ def frame_quaternion(pos, tgt, roll_rad, prev_q=None, prev_up=None):
     the authored roll) while bounding per-frame rotation changes.
     Roll is applied about the view axis only."""
     fwd = (tgt - pos).normalized()
-    q_fixed = fwd.to_track_quat("-Z", "Y")
-    up_fixed = q_fixed @ Vector((0, 1, 0))
+    # up reference from the world-Z projection (NOT to_track_quat's Y
+    # reference, which snaps when the view swings through north - the
+    # B->C gaze swing crosses exactly that pole)
+    up_ref = Vector((0, 0, 1)) - fwd * fwd.z
+    if up_ref.length < 1e-4:
+        up_fixed = prev_up if prev_up is not None else Vector((0, 1, 0))
+    else:
+        up_fixed = up_ref.normalized()
     if prev_up is None:
         up = up_fixed
     else:
@@ -334,6 +342,14 @@ def player(name, pos, yaw_deg, kit, pose=None, scale=0.82):
     hair.name = f"{name}_hair"
     hair.data.materials.append(M["hair"])
     hair.parent = root
+    if name == "B_hero":
+        hair.scale = (1, 1, 0.95)
+    elif name == "C_hero":
+        hair.location.x += 0.02
+        hair.scale = (1, 1, 0.82)
+    elif name == "D_hero":
+        hair.location.y += 0.015
+        hair.scale = (1, 1, 0.88)
     bpy.ops.mesh.primitive_cone_add(vertices=8, radius1=0.026, radius2=0.004, depth=0.065,
         location=(j["head"][0] + hr * 0.92, j["head"][1], j["head"][2] - 0.008),
         rotation=(0, math.radians(90), 0))
@@ -455,6 +471,14 @@ def build_world():
         o.dimensions = (3.5, 0.3, z)
         bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
         o.data.materials.append(M["pitch2"])
+    # simple fence rails behind the play area (photos: outdoor ground, fence)
+    for rz in (0.95, 1.55):
+        bpy.ops.mesh.primitive_cube_add(location=(6.0, 7.35, rz))
+        o = bpy.context.active_object
+        o.name = "FenceRail"
+        o.dimensions = (19.0, 0.05, 0.05)
+        bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+        o.data.materials.append(M["line"])
     # distant tree-line ring so upward rays meet a far layer, not bare sky
     import math as _mb
     for i in range(10):
@@ -748,6 +772,7 @@ def diagnose(out_dir):
     # 1.15 m, seen from within 55 deg of the face forward, and the head
     # projects to at least 26% of frame height.
     face_counts = {}
+    run_now, run_max = {}, {}
     face_union = 0
     for f in range(1, FRAMES + 1):
         t = (f - 1) / FPS
@@ -766,6 +791,14 @@ def diagnose(out_dir):
             if frac >= 0.26:
                 face_counts[hero] = face_counts.get(hero, 0) + 1
                 any_face = True
+                run_now[hero] = run_now.get(hero, 0) + 1
+                run_max[hero] = max(run_max.get(hero, 0), run_now[hero])
+            else:
+                run_now[hero] = 0
+        for hero in ("A_hero", "B_hero", "C_hero", "D_hero"):
+            centre, hr, fwd = FACE_INFO[hero]
+            if (pos - centre).length > 1.15:
+                run_now[hero] = 0
         if any_face:
             face_union += 1
     # Q05 projected occupancy at macro beats
@@ -817,6 +850,8 @@ def diagnose(out_dir):
         for hero in ("A_hero", "B_hero", "C_hero", "D_hero"):
             w.writerow([f"face_time_{hero}_s", round(face_counts.get(hero, 0) / FPS, 2)])
         w.writerow(["face_time_total_s", round(face_union / FPS, 2)])
+        for hero in ("A_hero", "B_hero", "C_hero", "D_hero"):
+            w.writerow([f"face_run_max_{hero}_s", round(run_max.get(hero, 0) / FPS, 2)])
     print("[diag] diagnostics written")
     for r in rows:
         if r["clearance"] < 0.05:
@@ -885,7 +920,7 @@ def main():
         bpy.ops.wm.save_as_mainfile(filepath=blend_path)
         scene = bpy.context.scene
         scene.render.image_settings.file_format = "PNG"
-        for f in (8, 24, 42, 60, 77, 96, 121, 151, 169, 186, 207, 229):
+        for f in (8, 24, 36, 42, 48, 54, 60, 66, 77, 90, 94, 96, 98, 102, 121, 151, 169, 186, 205, 211, 213, 215, 219, 223, 229, 235, 239):
             scene.frame_set(f)
             scene.render.filepath = os.path.join(HERE, f"sb_{f:03d}.png")
             bpy.ops.render.render(write_still=True)

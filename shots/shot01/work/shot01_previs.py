@@ -613,6 +613,27 @@ WAYPOINTS01 = [
     (1.25, (-1.75, -0.42, 0.24), (0.05, 0.00, 0.60), -6, 20, "02 ball graze"),
     (1.55, (-1.45, -0.30, 0.26), (-0.10, 0.00, 0.75), -3, 20, "03 rise start"),
     (1.85, (-1.35, -0.55, 0.45), (0.00, 0.00, 0.72), 2, 17, "03 climb"),
+    (2.05, (-1.07, -0.20, 1.32), (-0.13, 0.02, 1.30), 3, 26, "04 face arrive"),
+    (2.70, (-1.00, -0.10, 1.33), (-0.13, 0.02, 1.30), 3, 26, "04 face"),
+    (3.35, (-0.93, 0.06, 1.33), (-0.14, 0.02, 1.29), 4, 26, "04 face end"),
+    (3.50, (-0.86, -0.02, 1.32), (0.45, -0.94, 1.26), 6, 22, "05 gaze turns S"),
+    (3.65, (-0.65, -0.16, 1.31), (-0.10, -1.66, 1.20), 8, 18, "05 cheek/ear graze"),
+    (3.80, (-0.48, -0.25, 1.30), (-0.89, -1.80, 1.12), 9, 18, "05 gaze SSW"),
+    (3.95, (-0.58, -0.35, 1.21), (-1.81, -1.38, 1.02), 8, 18, "05 gaze WSW"),
+    (4.10, (-0.80, -0.42, 1.16), (-2.73, -0.94, 0.94), 6, 18, "06 exit"),
+    (4.25, (-1.00, -0.47, 1.12), (-3.36, -0.75, 0.88), 5, 20, "06 opening"),
+    (4.60, (-1.02, -0.42, 1.02), (-3.90, -0.32, 0.80), 5, 20, "06 opening"),
+    (5.00, (-1.55, -0.55, 1.05), (-4.20, -0.20, 0.80), 5, 22, "06 opening end"),
+]
+
+
+WAYPOINTS01_REV1 = [
+    (0.00, (-0.85, -2.30, 0.70), (0.05, 0.20, 0.85), -3, 23, "01 layout"),
+    (0.65, (-1.08, -2.02, 0.68), (0.02, 0.15, 0.82), -3, 23, "01 drift"),
+    (1.05, (-1.58, -0.78, 0.30), (-0.35, 0.02, 0.42), -5, 21, "02 approach"),
+    (1.25, (-1.75, -0.42, 0.24), (0.05, 0.00, 0.60), -6, 20, "02 ball graze"),
+    (1.55, (-1.45, -0.30, 0.26), (-0.10, 0.00, 0.75), -3, 20, "03 rise start"),
+    (1.85, (-1.35, -0.55, 0.45), (0.00, 0.00, 0.72), 2, 17, "03 climb"),
     (2.05, (-0.88, -0.40, 1.28), (-0.12, 0.02, 1.29), 3, 26, "04 face arrive"),
     (2.60, (-0.72, -0.30, 1.34), (-0.10, 0.02, 1.31), 3, 26, "04 face"),
     (3.35, (-0.75, 0.30, 1.25), (0.05, 0.00, 1.15), 6, 24, "04 face drift end"),
@@ -622,6 +643,36 @@ WAYPOINTS01 = [
     (4.60, (-1.02, -0.42, 1.02), (-3.90, -0.32, 0.80), 5, 20, "06 opening"),
     (5.00, (-1.55, -0.55, 1.05), (-4.20, -0.20, 0.80), 5, 22, "06 opening end"),
 ]
+
+def swing_metrics(wps, centre, label):
+    """Camera swing around the hero's face. Beat window [2.05, 3.35] and
+    exit window [3.35, 4.25] reported separately: position azimuth around
+    the head centre (travel / deviation from the face forward axis /
+    which sides of the face axis the camera visits)."""
+    ch = build_channels(wps)
+    fwd_az = math.degrees(math.atan2(FACE_FWD.y, FACE_FWD.x))
+    def window(t0, t1):
+        azs = []
+        t = t0
+        while t <= t1 + 1e-6:
+            pos, _tgt, _r, _l = sample_camera(ch, t)
+            rel = pos - centre
+            azs.append(math.degrees(math.atan2(rel.y, rel.x)))
+            t += 1.0 / 240.0
+        un = [azs[0]]
+        for a in azs[1:]:
+            prev = un[-1]
+            while a - prev > 180: a -= 360
+            while a - prev < -180: a += 360
+            un.append(a)
+        travel = sum(abs(b - a) for a, b in zip(un, un[1:]))
+        dev = [((a - fwd_az + 180) % 360) - 180 for a in azs]
+        sides = sorted({"S" if d > 0 else "N" for d in dev})
+        return travel, min(abs(d) for d in dev), max(abs(d) for d in dev), sides
+    for name, (t0, t1) in (("beat", (2.05, 3.35)), ("exit", (3.35, 4.25))):
+        tr, d0, d1, sides = window(t0, t1)
+        print(f"[swing:{label}:{name}] cam azimuth travel {tr:.0f} deg, "
+              f"deviation from face axis {d0:.0f}..{d1:.0f} deg, sides {sides}")
 
 def build_camera01():
     ch = build_channels(WAYPOINTS01)
@@ -667,6 +718,9 @@ def diagnose01(out_dir):
     speeds = []
     face_n, run, run_max = 0, 0, 0
     centre, hr, fwd = FACE_INFO["S_hero"]
+    globals()["FACE_FWD"] = fwd
+    swing_metrics(WAYPOINTS01_REV1, centre, "rev1")
+    swing_metrics(WAYPOINTS01, centre, "rev2")
     for f in range(1, FRAMES01 + 1):
         t = (f - 1) / FPS
         pos, tgt, roll, lens = sample_camera(ch, t)
@@ -1065,9 +1119,9 @@ def main():
             ("f02", (-1.75, -0.42, 0.24), (0.05, 0.0, 0.60), -6, 20),
             ("x1",  (-1.45, -0.30, 0.26), (-0.10, 0.0, 0.75), -3, 20),
             ("f03", (-1.35, -0.55, 0.45), (0.0, 0.0, 0.72), 2, 17),
-            ("f04", (-0.72, -0.30, 1.34), (-0.10, 0.02, 1.31), 3, 26),
-            ("x2",  (-0.75, 0.30, 1.25), (0.05, 0.0, 1.15), 6, 24),
-            ("f05", (-0.52, 0.30, 1.24), (-0.27, -1.28, 1.10), 14, 16),
+            ("f04", (-1.00, -0.10, 1.33), (-0.13, 0.02, 1.30), 3, 26),
+            ("x2",  (-0.80, -0.08, 1.32), (-0.22, 0.0, 1.27), 6, 22),
+            ("f05", (-0.74, -0.12, 1.32), (0.74, -0.72, 1.24), 8, 18),
             ("x3",  (-0.42, 0.10, 0.95), (-3.20, -0.55, 0.80), 6, 16),
             ("f06", (-1.55, -0.55, 1.05), (-4.20, -0.20, 0.80), 5, 22),
         ]

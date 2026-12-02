@@ -1,0 +1,13 @@
+min_clearance_m=0.076 (t=3.67s vs T1)
+speed_m_s: mean=2.02 median=1.91 p90=3.71 max=4.72 min=0.00
+accel_max_m_s2=31.9
+roll_range_deg=[-38, 72]  roll_rate_max=131 deg/s
+lens_range_mm=[14, 35]
+ang_rate_max_deg_s=324 (全体) / 324 (遮蔽ワイプ外)
+z_range_m=[0.28, 3.10]
+hero_face_size>=30%: 0.92s total (first t=1.17)
+final 0.8s face_size mean=0.33 face_in=20/20 view_deg mean=23
+full-occlusion frames (near<1.5m covers >=70%): 21 (0.88s)
+  segments: 3.54-4.00s, 7.58-7.92s
+mean near<1.5m coverage=0.21 ; mean hero coverage=0.182
+depth layers mean (0-1m,1-3m,3-8m,8m+) = 0.31 0.20 0.16 0.33

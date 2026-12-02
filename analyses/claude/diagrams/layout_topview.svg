@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="919" height="880" viewBox="0 0 919 880" font-family="Noto Sans CJK JP, Hiragino Sans, Meiryo, sans-serif">
+<title>空間配置図 (上面図)</title>
+<rect width="100%" height="100%" fill="#fbfbfa"/>
+<text x="14" y="20" font-size="14" font-weight="700" fill="#222">空間配置図 (上面, メートル / Z-up / 主役の足元=原点)</text>
+<line x1="110.0" y1="810.0" x2="110.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="110.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">-3</text>
+<line x1="210.0" y1="810.0" x2="210.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="210.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">-2</text>
+<line x1="310.0" y1="810.0" x2="310.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="310.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">-1</text>
+<line x1="410.0" y1="810.0" x2="410.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="410.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">0</text>
+<line x1="510.0" y1="810.0" x2="510.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="510.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">1</text>
+<line x1="610.0" y1="810.0" x2="610.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="610.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">2</text>
+<line x1="710.0" y1="810.0" x2="710.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="710.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">3</text>
+<line x1="810.0" y1="810.0" x2="810.0" y2="70.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="810.0" y="824.0" font-size="10" fill="#888" text-anchor="middle">4</text>
+<line x1="50.0" y1="810.0" x2="870.0" y2="810.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="813.0" font-size="10" fill="#888" text-anchor="end">-3</text>
+<line x1="50.0" y1="710.0" x2="870.0" y2="710.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="713.0" font-size="10" fill="#888" text-anchor="end">-2</text>
+<line x1="50.0" y1="610.0" x2="870.0" y2="610.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="613.0" font-size="10" fill="#888" text-anchor="end">-1</text>
+<line x1="50.0" y1="510.0" x2="870.0" y2="510.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="513.0" font-size="10" fill="#888" text-anchor="end">0</text>
+<line x1="50.0" y1="410.0" x2="870.0" y2="410.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="413.0" font-size="10" fill="#888" text-anchor="end">1</text>
+<line x1="50.0" y1="310.0" x2="870.0" y2="310.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="313.0" font-size="10" fill="#888" text-anchor="end">2</text>
+<line x1="50.0" y1="210.0" x2="870.0" y2="210.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="213.0" font-size="10" fill="#888" text-anchor="end">3</text>
+<line x1="50.0" y1="110.0" x2="870.0" y2="110.0" stroke="#e3e3e0" stroke-width="1"/>
+<text x="46.0" y="113.0" font-size="10" fill="#888" text-anchor="end">4</text>
+<circle cx="410.0" cy="510.0" r="100.0" fill="none" stroke="#b9c3d6" stroke-dasharray="3 4"/>
+<text x="483.0" y="439.0" font-size="9" fill="#7a88a6">1m</text>
+<circle cx="410.0" cy="510.0" r="200.0" fill="none" stroke="#b9c3d6" stroke-dasharray="3 4"/>
+<text x="554.0" y="368.0" font-size="9" fill="#7a88a6">2m</text>
+<circle cx="410.0" cy="510.0" r="300.0" fill="none" stroke="#b9c3d6" stroke-dasharray="3 4"/>
+<text x="625.0" y="297.0" font-size="9" fill="#7a88a6">3m</text>
+<circle cx="410.0" cy="510.0" r="28.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="410.0" y1="510.0" x2="423.6" y2="552.9" stroke="#111" stroke-width="2.2"/>
+<line x1="380.0" y1="508.0" x2="365.0" y2="550.0" stroke="#f2c400" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="380.0" y1="508.0" x2="365.0" y2="550.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<line x1="440.0" y1="512.0" x2="462.0" y2="555.0" stroke="#f2c400" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="440.0" y1="512.0" x2="462.0" y2="555.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="410.0" y="477.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">H</text>
+<circle cx="295.0" cy="635.0" r="27.0" fill="#2b3042" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="295.0" y1="635.0" x2="324.5" y2="601.0" stroke="#111" stroke-width="2.2"/>
+<line x1="305.0" y1="625.0" x2="335.0" y2="590.0" stroke="#2b3042" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="305.0" y1="625.0" x2="335.0" y2="590.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<line x1="275.0" y1="630.0" x2="250.0" y2="610.0" stroke="#2b3042" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="275.0" y1="630.0" x2="250.0" y2="610.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="295.0" y="603.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">O1</text>
+<circle cx="220.0" cy="420.0" r="27.0" fill="#c44a3a" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="220.0" y1="420.0" x2="197.2" y2="458.8" stroke="#111" stroke-width="2.2"/>
+<line x1="230.0" y1="430.0" x2="260.0" y2="470.0" stroke="#c44a3a" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="230.0" y1="430.0" x2="260.0" y2="470.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="220.0" y="388.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">O2</text>
+<circle cx="550.0" cy="470.0" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="550.0" y1="470.0" x2="511.2" y2="492.8" stroke="#111" stroke-width="2.2"/>
+<line x1="535.0" y1="480.0" x2="490.0" y2="520.0" stroke="#f2c400" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="535.0" y1="480.0" x2="490.0" y2="520.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="550.0" y="438.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">T1</text>
+<circle cx="740.0" cy="270.0" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="740.0" y1="270.0" x2="708.2" y2="301.8" stroke="#111" stroke-width="2.2"/>
+<text x="740.0" y="238.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">T2</text>
+<circle cx="300.0" cy="200.0" r="27.0" fill="#2b3042" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="300.0" y1="200.0" x2="312.9" y2="243.1" stroke="#111" stroke-width="2.2"/>
+<text x="300.0" y="168.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">C1</text>
+<circle cx="440.0" cy="215.0" r="27.0" fill="#2b3042" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="440.0" y1="215.0" x2="440.0" y2="260.0" stroke="#111" stroke-width="2.2"/>
+<line x1="425.0" y1="220.0" x2="410.0" y2="265.0" stroke="#2b3042" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="425.0" y1="220.0" x2="410.0" y2="265.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="440.0" y="183.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">C2</text>
+<circle cx="570.0" cy="190.0" r="27.0" fill="#c44a3a" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="570.0" y1="190.0" x2="561.2" y2="234.1" stroke="#111" stroke-width="2.2"/>
+<text x="570.0" y="158.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">C3</text>
+<circle cx="500.0" cy="350.0" r="27.0" fill="#d8d8d8" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="500.0" y1="350.0" x2="476.2" y2="388.2" stroke="#111" stroke-width="2.2"/>
+<line x1="490.0" y1="360.0" x2="460.0" y2="400.0" stroke="#d8d8d8" stroke-width="5" stroke-linecap="round" opacity="0.85"/><line x1="490.0" y1="360.0" x2="460.0" y2="400.0" stroke="#222" stroke-width="1" stroke-linecap="round"/>
+<text x="500.0" y="318.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">C4</text>
+<circle cx="750.0" cy="670.0" r="27.0" fill="#111111" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="750.0" y1="670.0" x2="708.9" y2="651.7" stroke="#111" stroke-width="2.2"/>
+<text x="750.0" y="638.0" font-size="11" font-weight="700" fill="#111" text-anchor="middle" stroke="#fff" stroke-width="3" paint-order="stroke">R</text>
+<circle cx="198.7" cy="804.5" r="27.0" fill="#c44a3a" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="198.7" y1="804.5" x2="224.9" y2="767.9" stroke="#111" stroke-width="2.2"/>
+<circle cx="-129.7" cy="819.2" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="-129.7" y1="819.2" x2="-90.7" y2="796.8" stroke="#111" stroke-width="2.2"/>
+<circle cx="79.3" cy="363.6" r="27.0" fill="#d8d8d8" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="79.3" y1="363.6" x2="120.5" y2="381.8" stroke="#111" stroke-width="2.2"/>
+<circle cx="890.2" cy="323.0" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="890.2" y1="323.0" x2="848.2" y2="339.3" stroke="#111" stroke-width="2.2"/>
+<circle cx="0.3" cy="725.6" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="0.3" y1="725.6" x2="40.1" y2="704.7" stroke="#111" stroke-width="2.2"/>
+<circle cx="52.6" cy="642.9" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="52.6" y1="642.9" x2="94.8" y2="627.2" stroke="#111" stroke-width="2.2"/>
+<circle cx="-53.5" cy="731.4" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="-53.5" y1="731.4" x2="-12.9" y2="712.0" stroke="#111" stroke-width="2.2"/>
+<circle cx="-58.9" cy="773.9" r="27.0" fill="#f2c400" stroke="#222" stroke-width="1.2" opacity="0.95"/>
+<line x1="-58.9" y1="773.9" x2="-19.7" y2="751.9" stroke="#111" stroke-width="2.2"/>
+<text x="460.0" y="76.0" font-size="11" fill="#555" text-anchor="middle">▲ +Y: 観客席 (y=9.5〜15m の弧、段差つき。この図の外)</text>
+<text x="56.0" y="832.0" font-size="10" fill="#333">黄黒=縞の衣装 / 暗色・赤・白=相手/第三者 / 線=向き / 太線=腕 / 点線=主役からの距離</text>
+</svg>

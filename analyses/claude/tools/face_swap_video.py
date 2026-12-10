@@ -24,6 +24,8 @@ ap.add_argument("--photo", required=True); ap.add_argument("--video", required=T
 ap.add_argument("--models", required=True); ap.add_argument("--swapper", required=True)
 ap.add_argument("--min_cos", type=float, default=0.15); ap.add_argument("--min_px", type=int, default=24)
 ap.add_argument("--report")
+ap.add_argument("--force", help="swap every detected face to this photo child (P0, P1, ... left to right), "
+                "for a video whose people are fictional and have no match in the photo")
 a = ap.parse_args()
 
 app = FaceAnalysis(name="buffalo_l", root=a.models, providers=["CPUExecutionProvider"]); app.prepare(ctx_id=-1, det_size=(640, 640))
@@ -41,7 +43,13 @@ while True:
     if not ok: break
     out = fr.copy()
     fs = [f for f in app.get(fr) if f.bbox[3] - f.bbox[1] >= a.min_px]
-    if fs:   # one photo child per detected face in a frame (Hungarian on cosine), so two faces never get the same child
+    if fs and a.force:
+        k = int(a.force.lstrip("P"))
+        for f in fs:
+            c = float(f.normed_embedding @ R[k])
+            rows.append(dict(frame=i, person=a.force, cos_before=round(c, 3), h=int(f.bbox[3] - f.bbox[1])))
+            out = sw.get(out, f, ref[k], paste_back=True)
+    elif fs:   # one photo child per detected face in a frame (Hungarian on cosine), so two faces never get the same child
         Cm = np.stack([f.normed_embedding for f in fs]) @ R.T
         ri, ci = linear_sum_assignment(-Cm)
         for fi, k in zip(ri, ci):
@@ -56,4 +64,4 @@ subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", a.out + ".tmp.mp4", "-c:v",
 import os; os.remove(a.out + ".tmp.mp4")
 if a.report:
     json.dump(dict(frames=i, ref_faces=len(ref), detections=rows), open(a.report, "w"))
-print("frames", i, "ref faces", len(ref), "detections", len(rows), "swapped", sum(r["cos_before"] >= a.min_cos for r in rows))
+print("frames", i, "ref faces", len(ref), "detections", len(rows), "frames with a face", len({r["frame"] for r in rows}))

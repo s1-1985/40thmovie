@@ -497,6 +497,44 @@ python face_paste_all.py work/cfg_all.json <幅> <高さ> fx.mp4 render/ mask_al
 **未解決**
 - 最初の約1秒の「走り」を止めること。案：開始画像も同じ写真のやや引いた切り出しにして、開始と終了の差を小さくする／途中のコマも指定できるモデル（FLUX 3 Video、1本約30クレジット）を使う。
 
+## 4.8 架空の選手で参考動画の文法を再現し、後から顔を差し替える検証
+
+ユニフォームだけを参照画像（顔の写らない胴体の切り出し）にして、架空の選手で10秒を生成した（Seedance 2.0 fast、25クレジット×2）。
+
+**プロンプトの書き方で結果が分かれた**（`deep_motion.py` で計測）
+| 項目 | 参考動画A/B/C | 1本目（「低く滑らかに前進、少し傾く」程度の指示） | 2本目（分析の数値を秒単位で指定） |
+|---|---|---|---|
+| ほぼ停止の時間 | 0〜6% | 22% | 0% |
+| 回転 p90 | 9〜16°/s | 5.9°/s | 21.7°/s |
+| 前進 / 後退 | 77〜93% / 2〜4% | 75% / 0% | 79% / 13% |
+
+- 1本目は、選手が終始中景で、地平線は水平のままだった。曖昧な言葉だけでは、モデルは平均的な無難な動きを出す［可能性が高い］。
+- 2本目は、冒頭の顔の超アップ（画面の約90%）、頬すれすれの通過、肩の縞による遮蔽ワイプ、芝すれすれの低空、脚の間の通過、ボールのアップ、大きく傾いたままキーパーのグローブの下を抜ける動き、最後の顔のアップまで、指定した順に出た［確実：目視］。
+- 時間の停止は、写真を渡さずにモデルに場面を作らせると、おおむね効いた。低空の区間では土が飛び続け、脚も少し動いた。
+
+**2本目のプロンプト（そのまま使える形）**
+```
+One continuous shot, ultra-wide 14mm lens, time completely frozen. Japanese youth soccer match, boys 10-12 years old, team in yellow-and-black vertical-striped jerseys and black shorts like the reference image, opponents in plain blue. Nothing in the scene moves; only the camera moves, always forward, never backward.
+0-1.5s: start in extreme close-up: a striped-jersey boy's face fills 90% of the frame, frozen mid-shout, sweat droplets hanging in the air. The camera glides forward past his cheek, 5 cm from his skin.
+1.5-3s: the black-and-yellow stripes of his shoulder sweep across and cover the whole frame, then the camera emerges behind him into the frozen match.
+3-5s: the camera dives low, 20 cm above the grass, under a frozen sliding tackle; the frozen grass spray passes inches from the lens. The camera starts rolling to the left and keeps rolling in the same direction.
+5-7s: it threads through the narrow gap between two players' legs; the suspended ball fills 40% of the frame as the camera skims past it. The roll has reached about 45 degrees.
+7-8.5s: the goalkeeper's gloved hand, frozen mid-dive, passes just over the lens. The roll reaches 60 degrees, then slowly levels out.
+8.5-10s: the camera slows to half speed and comes to rest on another striped-jersey boy's face, which fills 55% of the frame height, frozen with a determined expression.
+Faces and hands fill the frame for most of the shot; the wide view of the field appears only in brief moments between them. Photorealistic, natural daylight, sharp, no motion blur on people, no text.
+```
+
+**後から実在の顔に差し替えられるか**（`face_swap_video.py --force P2`、全員を写真1の#43に）
+| 区間 | 結果 |
+|---|---|
+| 冒頭の顔の超アップ（画面の約90%） | 顔として検出されず、差し替わらない |
+| 引きの選手（顔の高さ80 px以下） | 差し替わるが、違いが見えない |
+| 終盤の顔（高さ130〜830 px） | 差し替わる。顔立ちは本人寄りになるが、128 pxのモデルを約6倍に拡大するのでぼやける |
+| 最後の数コマ（顔が画面からはみ出す） | 検出が途切れ、AIの顔に戻る |
+
+- 髪型と輪郭は変わらない。AIの子の髪のまま残る。表情はAIのまま残る［確実：目視］。
+- 差し替えを効かせる条件: 本人にしたい顔は画面の3〜4割・正面・画面内に収める。髪型と背格好はプロンプトで本人に寄せる。差し替え後に顔の高画質化を掛ける（未検証）。最後の顔は、本物の写真を終了画像にして着地させる方が確実（§4.7）。
+
 ## 5. 未検証事項と優先順位
 
 | 優先 | 検証すること | 理由 |

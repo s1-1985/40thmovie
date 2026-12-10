@@ -85,5 +85,6 @@ for f in range(FR):
     cam.matrix_world = M
     base = F*36.0/W
     cam.data.lens = 1.12*max(80.0, min(base, 1.15*base*(1 - y/Zl)))
-    cam.data.lens *= C.get('zoom', 1.0)**t   # push-zoom: lens grows at a constant rate so the background also flows forward
+    cam.data.lens *= C.get('zoom', 1.0)**t
+    if C['move'] == 'EMERGE': cam.data.lens = C.get('lens0', 60.0) + (C.get('lens1', 135.0)-C.get('lens0', 60.0))*CP.sm(t/0.6)   # push-zoom: lens grows at a constant rate so the background also flows forward
     sc.render.filepath = f"{out}/f{f:03d}.png"; bpy.ops.render.render(write_still=True)

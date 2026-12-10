@@ -46,10 +46,14 @@ python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 r
 | `stop` | PUSHで止まる位置（主役までの距離に対する比。0.5=半分まで寄る） |
 | `zoom` | 焦点距離の伸び（終点の倍率）。背景が遠い写真のPUSHで使う |
 | `lat`, `end` | PASSの横ずれ（m、既定0.8）と終点（主役距離の倍数、既定1.24） |
+| `dive_t`, `dive_gap` | PUSHの最後に胸へ飛び込む（つなぎ用） |
+| `gap`, `run`, `lens0`, `lens1` | EMERGE（胸の近接から抜け出す）の設定 |
 | `pad` | 背景板を写真の外へ広げる幅（px、既定900） |
 | `fg_thr`, `minf_frac` | 前景を切り出すしきい値（既定0.07, 0.34） |
 
 `campath.py` はカメラ経路の計算で、描画（`px_cam.py`）と顔の貼り戻し（`face_paste_cfg.py`）が共通で使う。
+
+つなぎ（S8）用の追加キー: PUSH に `dive_t`（飛び込みを始める時刻の比。0.8）と `dive_gap`（胸の手前で止まる距離 m。0.45）。新しい動き `EMERGE`（`gap`: 胸からの距離 m、`run`: 前進量 m、`lens0`/`lens1`: 焦点距離mmの始点・終点）。2本をつなぐのは `python join_occl.py A連番/ B連番/ out.mp4 6 1`（重ねるコマ数、色合わせ 1/0）。
 
 ## 写真ごとに変える定数（旧版スクリプト）
 

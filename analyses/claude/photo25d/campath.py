@@ -6,7 +6,7 @@ def setup(C, W, H):
     F = float(C.get("F", 4800.0)); D = C["hero_dist"]; fx_, fy_ = C["face"][:2]
     bx0, by0, bx1, by1 = C["hero_box"]; cx, cy = (bx0+bx1)/2, (by0+by1)/2
     return dict(F=F, D=D, s=C.get("side", 1), hx=(fx_ - W/2)/F*D, fz=-(fy_ - H/2)/F*D, cxm=(cx - W/2)/F*D, czm=-(cy - H/2)/F*D,
-                Zl=0.86*C["far_dist"], FR=int(round(C.get("dur", 6.0)*24)))
+                Zl=0.86*C["far_dist"], FR=int(round(C.get("dur", 6.0)*24)), W=W, H=H)
 def path(C, P, t):
     D, s, hx, fz = P["D"], P["s"], P["hx"], P["fz"]
     if C["move"] == "PASS":
@@ -18,6 +18,16 @@ def path(C, P, t):
         g = sm((y-.509*D)/(.602*D))
         tgt = np.array([hx, D, fz*sm(y/(.463*D))])*(1-g) + np.array([hx+s*0.25, 0.96*C["far_dist"], 0.15])*g
         roll = s*14.0*sm(t/0.7)
+    elif C["move"] == "SWAY":  # "living photo": small closed loop around the photo position, framing pinned at the hero's depth
+        # amplitude A (m) chosen so the far background moves sway_frac of the frame width over the loop, relative to the pinned plane
+        fov = 2*math.atan(P["W"]/2/P["F"]); zb = C["far_dist"]
+        A = C.get("sway_m") or C.get("sway_frac", 0.05)*fov/(2*(1/D - 1/zb))
+        ph = 2*math.pi*(t + C.get("phase", 0.0))
+        x = A*math.sin(ph); z = C.get("sway_z", 0.35)*A*math.sin(2*ph)        # figure-8: mostly sideways, a little up/down
+        y = C.get("push", 0.0)*D*0.5*(1 - math.cos(ph))                        # optional breathing push-in (fraction of D)
+        tgt = np.array([C.get("pin_x", 0.0), D, C.get("pin_z", 0.0)])
+        roll = C.get("roll", 0.0)*math.sin(ph)
+        return np.array([x, y, z]), tgt, math.radians(roll), 0.0
     elif C["move"] == "CHAIN":  # emerge from chest c1, then fly to c2 and either dive into it ("dive") or slow to a stop on a face ("face")
         c1 = np.array(C["c1_m"]); c2 = np.array(C["c2_m"]); mode = C.get("c2_mode", "dive")
         P0 = c1 - np.array([0, C.get("gap", 0.35), 0])

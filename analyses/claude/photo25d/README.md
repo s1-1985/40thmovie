@@ -65,6 +65,18 @@ python face_paste_all.py work/cfg_all.json <幅> <高さ> fx.mp4 render/ mask_al
 
 つなぎ（S8）用の追加キー: PUSH に `dive_t`（飛び込みを始める時刻の比。0.8）と `dive_gap`（胸の手前で止まる距離 m。0.45）。新しい動き `EMERGE`（`gap`: 胸からの距離 m、`run`: 前進量 m、`lens0`/`lens1`: 焦点距離mmの始点・終点）。2本をつなぐのは `python join_occl.py A連番/ B連番/ out.mp4 6 1`（重ねるコマ数、色合わせ 1/0）。
 
+
+## 「生きている写真」方式（SWAY、AI修正なし・推奨候補）
+
+`../production_pipeline.md` §4.6。cfgに `"move": "SWAY", "dur": 4.0` を入れ、3回描画して輪郭を柔らかく合成する。
+
+```
+python px_cam.py photo.jpg work/ work/cfg_sway.json r_full/
+PX_PASS=bg    python px_cam.py photo.jpg work/ work/cfg_sway.json r_bg/
+PX_PASS=matte python px_cam.py photo.jpg work/ work/cfg_sway.json r_matte/
+python soft_edge.py r_full/ r_bg/ r_matte/ r_soft/ [--sigma 1.6 --shrink 1]
+```
+
 ## 写真ごとに変える定数（旧版スクリプト）
 
 | 定数 | 場所 | 今回の値 | 決め方 |

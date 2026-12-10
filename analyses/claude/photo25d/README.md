@@ -15,7 +15,43 @@
 | S7 顔マスク v2 | `python px_pass_mask_v2.py photo.jpg out/ pass mask/` | v2と同じカメラのマスク |
 | S7 貼り戻し v2 | `python face_paste_v2.py fx.mp4 render/ mask/ out/ 1 3` | 引数: AI修正後の動画、v2連番、マスク、出力先、ECC位置合わせ(1/0)、縁の削り係数(px/度)。**推奨はこちら** |
 
-## 写真ごとに変える定数
+## 写真を替えて使う版（推奨）
+
+前回の写真専用の定数を、写真ごとの `cfg.json` に切り出した版。`../production_pipeline.md` §4.5 の検証に使った。
+
+```
+python px_depth.py photo.jpg work/disp.npy
+python px_build_cfg.py photo.jpg work/disp.npy work/cfg.json work/     # 深度→前景・背景・メトリック深度
+python px_plate2.py photo.jpg work/                                    # 背景板
+python px_cam.py photo.jpg work/ work/cfg.json render/                 # 描画（Blender bpy）
+python px_cam.py photo.jpg work/ work/cfg.json mask/ mask              # 顔マスク
+#  → render/ を動画にして FLUX 3 Video Edit で修正（S6）
+python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 render/ mask/ out/ 1 3
+```
+
+`cfg.json` の例（値は写真ごとに決める。§4.5の表）:
+```json
+{"F": 5880, "hero_box": [700, 260, 900, 450], "hero_dist": 9.8, "far_dist": 40,
+ "face": [808, 190, 52, 72], "move": "PUSH", "side": 1, "dur": 5.0, "stop": 0.72, "zoom": 1.7}
+```
+| キー | 意味 |
+|---|---|
+| `F` | 焦点距離（px）。EXIFが無ければ 135mm相当 = 長辺px × 135 ÷ 36 |
+| `hero_box` | 主役の胴体の矩形 [x0,y0,x1,y1]（px）。深度の基準 |
+| `hero_dist` / `far_dist` | 主役・遠景までの距離（m） |
+| `face` | 顔の楕円 [中心x, 中心y, 半径x, 半径y]（px）。視線の目標と顔マスク |
+| `move` | `PUSH`（前進）/ `PASS`（掠めて抜ける） |
+| `side` | PASSで通る側（1=主役の右、-1=左）。ロールの向きと顔マスクを削る側も決まる |
+| `dur` | 秒（24fps） |
+| `stop` | PUSHで止まる位置（主役までの距離に対する比。0.5=半分まで寄る） |
+| `zoom` | 焦点距離の伸び（終点の倍率）。背景が遠い写真のPUSHで使う |
+| `lat`, `end` | PASSの横ずれ（m、既定0.8）と終点（主役距離の倍数、既定1.24） |
+| `pad` | 背景板を写真の外へ広げる幅（px、既定900） |
+| `fg_thr`, `minf_frac` | 前景を切り出すしきい値（既定0.07, 0.34） |
+
+`campath.py` はカメラ経路の計算で、描画（`px_cam.py`）と顔の貼り戻し（`face_paste_cfg.py`）が共通で使う。
+
+## 写真ごとに変える定数（旧版スクリプト）
 
 | 定数 | 場所 | 今回の値 | 決め方 |
 |---|---|---|---|

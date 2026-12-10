@@ -90,3 +90,23 @@ python soft_edge.py r_full/ r_bg/ r_matte/ r_soft/ [--sigma 1.6 --shrink 1]
 | 縁の削り係数 | `face_paste_v2.py` 第6引数 | 3（`4 + 3 × 角度°` px をカメラ側から削る） | 回り込む向きが逆（主役の左を通る）なら、削る側を左に変える（スクリプトの `sh` の向き） |
 
 依存: Python 3.13, `bpy`(5.x), numpy, scipy, opencv-python-headless, pillow, torch(CPU), transformers。ヘッドレスのLinuxでは libegl1 等が必要。
+
+## cutout_hero.py — one player per photo, for the "6 years on one field" plan
+
+Cuts the team player out of a photo as a cropped RGBA PNG. The hero is the
+detected face whose torso area holds the most team-jersey colour (or the face
+nearest `--pick x,y`). BiRefNet (the ONNX file rembg ships, `BiRefNet-general`)
+runs twice: on the whole photo to find the hero's region, then on a crop around
+it for finer hair. Only the region that holds the hero's face and torso is kept.
+The JSON next to each PNG records the box and whether the body touches a photo
+edge (`cut_bottom` etc.), which decides whether the cutout can stand on the field.
+
+- Memory: with onnxruntime's default CPU arena BiRefNet needed about 14 GB and was
+  killed; with the arena and memory pattern off it runs in the 15 GB container.
+  About 40 s per photo on 4 CPU cores.
+- Tested on 11 photos of one player across several seasons (not in the repo):
+  all 11 found the right child with no hand-picking. Hair edges were clean;
+  a sky-lit photo left a thin pale fringe on the hair. A ball the player touches
+  is kept. An opponent whose hand touches the player is kept too (one photo), so
+  it comes out as a duel pair. 4 of 11 touch the bottom edge (legs cut at the
+  knee or thigh, or feet on the edge) and 1 touches the top.

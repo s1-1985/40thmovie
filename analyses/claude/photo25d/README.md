@@ -26,7 +26,9 @@ python px_plate2.py photo.jpg work/                                    # 背景�
 python px_cam.py photo.jpg work/ work/cfg.json render/                 # 描画（Blender bpy）
 python px_cam.py photo.jpg work/ work/cfg.json mask/ mask              # 顔マスク
 #  → render/ を動画にして FLUX 3 Video Edit で修正（S6）
-python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 render/ mask/ out/ 1 3
+python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 render/ mask/ out/ 1 3 [6 13]
+#    最後の2つは「全量で戻す角度」「ゼロになる角度」（度）。横から近づくショットでは 14 24 などに広げる
+python join_occl_n.py reel.mp4 6 1 shot1/ slide:shot2/ shot3/       # N本をつなぐ。既定は布地のディゾルブ、slide: は滑らせて外す
 ```
 
 `cfg.json` の例（値は写真ごとに決める。§4.5の表）:
@@ -48,6 +50,10 @@ python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 r
 | `lat`, `end` | PASSの横ずれ（m、既定0.8）と終点（主役距離の倍数、既定1.24） |
 | `dive_t`, `dive_gap` | PUSHの最後に胸へ飛び込む（つなぎ用） |
 | `gap`, `run`, `lens0`, `lens1` | EMERGE（胸の近接から抜け出す）の設定 |
+| `c1_px`, `c2_px` → `c1_m`, `c2_m` | CHAIN（1人目の胸から抜け出し、2人目へ飛ぶ）の2点。写真上の画素で指定し、`pick_points.py cfg.json work/z.npy <幅> <高さ>` でメートルに変換して書き込む |
+| `c2_mode`, `c2_gap`, `look_up` | CHAINの終わり方。`dive`=2人目の胸へ飛び込む（つなぎ用）、`face`=2人目の顔の前でゆっくり止まる（最後のショット用）。`c2_gap` は止まる距離（m） |
+| `drop_px` | この画素を含む前景のかたまりを3Dから消す（例 `[[685,425]]`）。大きく写った主役の側面をAIに補わせないため。冒頭は `join_occl_n.py` の `slide:` で前のショットの最後のコマを滑らせて隠す |
+| `flat` | 前景の奥行きの平らにし方。`component`（既定、かたまりごと）/ `local`（局所の中央値。奥行きの違う人が写真上で重なる場合） |
 | `pad` | 背景板を写真の外へ広げる幅（px、既定900） |
 | `fg_thr`, `minf_frac` | 前景を切り出すしきい値（既定0.07, 0.34） |
 

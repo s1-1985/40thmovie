@@ -29,6 +29,10 @@ python px_cam.py photo.jpg work/ work/cfg.json mask/ mask              # 顔マ�
 python face_paste_cfg.py work/cfg.json <写真の幅> <写真の高さ> fx.mp4 render/ mask/ out/ 1 3 [6 13]
 #    最後の2つは「全量で戻す角度」「ゼロになる角度」（度）。横から近づくショットでは 14 24 などに広げる
 python join_occl_n.py reel.mp4 6 1 shot1/ slide:shot2/ shot3/       # N本をつなぐ。既定は布地のディゾルブ、slide: は滑らせて外す
+# 全員の顔を貼り戻す（S7c）
+python find_faces.py photo.jpg work/z.npy work/cfg.json work/cfg_all.json  # 顔を自動検出して cfg に faces / faces_m を追加
+python px_cam.py photo.jpg work/ work/cfg_all.json mask_all/ mask           # 全員の顔を灰色の段階で描き分けたマスク
+python face_paste_all.py work/cfg_all.json <幅> <高さ> fx.mp4 render/ mask_all/ out/ 6 13 1   # 最後の1=位置合わせ失敗時は貼らない
 ```
 
 `cfg.json` の例（値は写真ごとに決める。§4.5の表）:

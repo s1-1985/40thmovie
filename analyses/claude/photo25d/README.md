@@ -11,6 +11,9 @@
 | S5 描画 | `python px_pass.py photo.jpg out/ pass render/` | Blender(bpy)・Workbenchで顔の横を掠める6秒・960×640・24fps の連番 |
 | S7 顔マスク | `python px_pass_mask.py photo.jpg out/ pass mask/` | 同じカメラで顔領域だけ白く描いたマスク連番 |
 | S7 貼り戻し | `face_paste.py`（パス固定。中を書き換えて使う） | AI修正後の動画＋パララックス連番＋マスク → 顔を元に戻した連番 |
+| S5 描画 v2 | `python px_pass_v2.py photo.jpg out/ pass render/` | 改訂版。前進の時刻表を直線寄りに、ロール14°保持、背景板を480px鏡像で拡張（黒い欠け対策） |
+| S7 顔マスク v2 | `python px_pass_mask_v2.py photo.jpg out/ pass mask/` | v2と同じカメラのマスク |
+| S7 貼り戻し v2 | `python face_paste_v2.py fx.mp4 render/ mask/ out/ 1 3` | 引数: AI修正後の動画、v2連番、マスク、出力先、ECC位置合わせ(1/0)、縁の削り係数(px/度)。**推奨はこちら** |
 
 ## 写真ごとに変える定数
 
@@ -22,5 +25,6 @@
 | 主役の位置（視線の目標） | `px_pass.py` L61 | `(0.05, 10.8, 0.45)` | 写真中心からの横ずれ・距離・顔の高さ（カメラ軸基準） |
 | 顔の楕円 | `px_pass_mask.py` L15 | 中心(641,140) 半径(48,72) | 写真上の顔＋髪の内側 |
 | 顔を戻す角度 | `face_paste.py` | 6°で全量→13°でゼロ | 斜めの縁に引き伸ばしの筋が出ない範囲 |
+| 縁の削り係数 | `face_paste_v2.py` 第6引数 | 3（`4 + 3 × 角度°` px をカメラ側から削る） | 回り込む向きが逆（主役の左を通る）なら、削る側を左に変える（スクリプトの `sh` の向き） |
 
 依存: Python 3.13, `bpy`(5.x), numpy, scipy, opencv-python-headless, pillow, torch(CPU), transformers。ヘッドレスのLinuxでは libegl1 等が必要。

@@ -2,6 +2,7 @@
 import sys, os, math, numpy as np, cv2, bpy
 from scipy.ndimage import gaussian_filter
 photo, d, cfgp, out = sys.argv[1:5]; MASKMODE = len(sys.argv) > 5
+PASS = os.environ.get("PX_PASS", "full")   # full | bg (background plate only) | matte (people white on black): soft_edge.py composites them
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json; C = json.load(open(cfgp))
 import os; os.makedirs(out, exist_ok=True)
@@ -64,7 +65,7 @@ def bgpad():
     uv = me.uv_layers.new(); li = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", li)
     uvs = np.stack([(xs.reshape(-1)[li]) / Wp, 1 - (ys.reshape(-1)[li]) / Hp], -1).astype(np.float32)
     uv.data.foreach_set("uv", uvs.reshape(-1))
-    ob = bpy.data.objects.new("bg", me); bpy.context.collection.objects.link(ob); me.materials.append(tex("plate", np.zeros_like(pl) if MASKMODE else pl))
+    ob = bpy.data.objects.new("bg", me); bpy.context.collection.objects.link(ob); me.materials.append(tex("plate", np.zeros_like(pl) if (MASKMODE or PASS == "matte") else pl))
 bgpad()
 if MASKMODE:
     MASK = np.zeros_like(img)
@@ -73,7 +74,8 @@ if MASKMODE:
             cv2.ellipse(MASK, (fx_, fy_), (rx_, ry_), 0, 0, 360, (30 * (i + 1),) * 3, -1)
     else:
         fx_, fy_, rx_, ry_ = C["face"]; cv2.ellipse(MASK, (fx_, fy_), (rx_, ry_), 0, 0, 360, (255, 255, 255), -1)
-mesh("fg", zf, fge.astype(bool), tex("photo", MASK if MASKMODE else img), step=2, jump=0.06)
+if PASS != "bg":
+    mesh("fg", zf, fge.astype(bool), tex("photo", MASK if MASKMODE else (np.full_like(img, 255) if PASS == "matte" else img)), step=2, jump=0.06)
 sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"
 sh = sc.display.shading; sh.light = "FLAT"; sh.color_type = "TEXTURE"; sh.show_object_outline = False
 try: sc.display.render_aa = "8"

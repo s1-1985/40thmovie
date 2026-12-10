@@ -67,7 +67,12 @@ def bgpad():
     ob = bpy.data.objects.new("bg", me); bpy.context.collection.objects.link(ob); me.materials.append(tex("plate", np.zeros_like(pl) if MASKMODE else pl))
 bgpad()
 if MASKMODE:
-    fx_, fy_, rx_, ry_ = C["face"]; MASK = np.zeros_like(img); cv2.ellipse(MASK, (fx_, fy_), (rx_, ry_), 0, 0, 360, (255, 255, 255), -1)
+    MASK = np.zeros_like(img)
+    if "faces" in C:   # every face, each in its own grey level 30*(i+1) so face_paste_all.py can tell them apart
+        for i, (fx_, fy_, rx_, ry_) in enumerate(C["faces"]):
+            cv2.ellipse(MASK, (fx_, fy_), (rx_, ry_), 0, 0, 360, (30 * (i + 1),) * 3, -1)
+    else:
+        fx_, fy_, rx_, ry_ = C["face"]; cv2.ellipse(MASK, (fx_, fy_), (rx_, ry_), 0, 0, 360, (255, 255, 255), -1)
 mesh("fg", zf, fge.astype(bool), tex("photo", MASK if MASKMODE else img), step=2, jump=0.06)
 sc = bpy.context.scene; sc.render.engine = "BLENDER_WORKBENCH"
 sh = sc.display.shading; sh.light = "FLAT"; sh.color_type = "TEXTURE"; sh.show_object_outline = False

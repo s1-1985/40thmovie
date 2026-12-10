@@ -110,3 +110,14 @@ edge (`cut_bottom` etc.), which decides whether the cutout can stand on the fiel
   is kept. An opponent whose hand touches the player is kept too (one photo), so
   it comes out as a duel pair. 4 of 11 touch the bottom edge (legs cut at the
   knee or thigh, or feet on the edge) and 1 touches the top.
+
+## field_walk.py — first layout test of "six years on one field" (rejected look)
+
+Places cutouts as camera-facing cards on a procedural field and moves the camera
+slowly down it, with grade labels fading in. First test with 11 cutouts in
+grade order: the layout and slow walk work, but the user judged the look cheap.
+Causes: the procedural field and cardboard hills, one small child per stop on a
+large empty field, and photo players on a CG ground with no shared light or
+focus. A low striped board used to hide cut legs read as a road barrier and was
+dropped. Next: a real photo of the club's ground as the backdrop, small groups
+per grade instead of single players, depth of field and one colour grade.

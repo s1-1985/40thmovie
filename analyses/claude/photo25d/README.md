@@ -1,0 +1,26 @@
+# photo25d — 写真1枚から「止まった世界をカメラが飛ぶ」ショットを作る試作スクリプト
+
+`../production_pipeline.md` の工程 S3〜S7 の実装。**試作版**で、検証に使った写真1枚に合わせた定数を含む。別の写真では下表の定数を必ず変える。
+写真・動画・深度データはリポジトリに置かない（引数で外部パスを渡す）。
+
+| 工程 | スクリプト | 入力 → 出力 |
+|---|---|---|
+| S3 深度 | `px_depth.py photo.jpg out/disp.npy` | 写真 → 相対視差（Depth Anything V2 Small, CPU可） |
+| S3 分離 | `px_build.py photo.jpg out/disp.npy out/` | 視差 → 前景マスク `fg.npy`、メトリック深度 `z.npy`/`zbg.npy`、仮の背景板 |
+| S4 背景板 | `px_plate2.py photo.jpg out/` | 前景を消して埋めた背景板 `plate.png`（低解像で埋めてぼかす。AI補完で置き換え推奨） |
+| S5 描画 | `python px_pass.py photo.jpg out/ pass render/` | Blender(bpy)・Workbenchで顔の横を掠める6秒・960×640・24fps の連番 |
+| S7 顔マスク | `python px_pass_mask.py photo.jpg out/ pass mask/` | 同じカメラで顔領域だけ白く描いたマスク連番 |
+| S7 貼り戻し | `face_paste.py`（パス固定。中を書き換えて使う） | AI修正後の動画＋パララックス連番＋マスク → 顔を元に戻した連番 |
+
+## 写真ごとに変える定数
+
+| 定数 | 場所 | 今回の値 | 決め方 |
+|---|---|---|---|
+| 焦点距離（画素） `F` | `px_pass.py` 他 | 4800（35mm判135mm相当, 長辺1280px） | EXIF の 35mm換算焦点距離 × 長辺px ÷ 36 |
+| 主役の距離・遠景の距離 | `px_build.py` L17–20 | 主役10.8 m、遠景25 m | 主役の足元の行と撮影高さ（約1.4 m）から算出。遠景はフェンス等 |
+| 主役・遠景の画素範囲 | `px_build.py` L18 | `disp[300:600,560:720]` / `disp[200:330,30:250]` | 主役の胴体、遠景の壁を囲む矩形 |
+| 主役の位置（視線の目標） | `px_pass.py` L61 | `(0.05, 10.8, 0.45)` | 写真中心からの横ずれ・距離・顔の高さ（カメラ軸基準） |
+| 顔の楕円 | `px_pass_mask.py` L15 | 中心(641,140) 半径(48,72) | 写真上の顔＋髪の内側 |
+| 顔を戻す角度 | `face_paste.py` | 6°で全量→13°でゼロ | 斜めの縁に引き伸ばしの筋が出ない範囲 |
+
+依存: Python 3.13, `bpy`(5.x), numpy, scipy, opencv-python-headless, pillow, torch(CPU), transformers。ヘッドレスのLinuxでは libegl1 等が必要。

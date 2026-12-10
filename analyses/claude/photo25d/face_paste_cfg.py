@@ -1,18 +1,18 @@
-"""face_paste_cfg.py cfg.json W H fx.mp4 pxdir maskdir outdir [align 0/1] [trim px/deg]
+"""face_paste_cfg.py cfg.json W H fx.mp4 pxdir maskdir outdir [align 0/1] [trim px/deg] [full_deg 6] [zero_deg 13]
 Paste original-photo face (parallax render) back onto AI-repaired video, with local ECC alignment."""
 import cv2, numpy as np, subprocess, os, math, sys, json
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import campath as CP
 from scipy.interpolate import PchipInterpolator
 C = json.load(open(sys.argv[1])); PW, PH = int(sys.argv[2]), int(sys.argv[3]); P = CP.setup(C, PW, PH)
 fxv, pxd, mkd, od = sys.argv[4:8]; ALIGN = int(sys.argv[8]) if len(sys.argv) > 8 else 1
-TRIM = float(sys.argv[9]) if len(sys.argv) > 9 else 3.0; SIDE = P['s'] if C['move'] == 'PASS' else 0
+TRIM = float(sys.argv[9]) if len(sys.argv) > 9 else 3.0; A_FULL = float(sys.argv[10]) if len(sys.argv) > 10 else 6.0; A_ZERO = float(sys.argv[11]) if len(sys.argv) > 11 else 13.0; SIDE = P['s'] if C['move'] == 'PASS' else 0
 fxd = od + "_fx"; os.makedirs(fxd, exist_ok=True); os.makedirs(od, exist_ok=True)
 subprocess.run(["ffmpeg","-y","-loglevel","error","-i",fxv,"-vf","scale=960:640",f"{fxd}/f%03d.png"])
 FR=P['FR']; ws=[]; shifts=[]
 nfx=len(os.listdir(fxd))
 for f in range(FR):
     t=f/(FR-1); ang=CP.view_angle(C, P, t)
-    w=1.0 if ang<6 else max(0.0,1-(ang-6)/7); ws.append(w)
+    w=1.0 if ang<A_FULL else max(0.0,1-(ang-A_FULL)/(A_ZERO-A_FULL)); ws.append(w)
     fi=min(nfx, 1+round(f*(nfx-1)/(FR-1)))
     par=cv2.imread(f"{pxd}/f{f:03d}.png"); fx=cv2.imread(f"{fxd}/f{fi:03d}.png")
     m=cv2.erode(cv2.imread(f"{mkd}/f{f:03d}.png")[...,0],np.ones((3,13),np.uint8)).astype(np.float32)/255

@@ -8,11 +8,20 @@ import os; os.makedirs(out, exist_ok=True)
 img = cv2.imread(photo); H, W = img.shape[:2]; F = float(C.get('F', 4800.0))
 z = np.load(f"{d}/z.npy"); zbg = np.load(f"{d}/zbg.npy"); fg = np.load(f"{d}/fg.npy")
 plate = cv2.imread(f"{d}/plate.png")
+for (dx, dy) in C.get("drop_px", []):   # remove the subject at this pixel (e.g. the first hero of a CHAIN, replaced by a slide wipe)
+    _, l0 = cv2.connectedComponents(fg.astype(np.uint8)); k = l0[dy, dx]
+    if k: fg = np.where(l0 == k, 0, fg)
 # fg depth: flatten toward per-subject median to avoid wobble
 n, lab = cv2.connectedComponents(fg.astype(np.uint8))
 zf = z.copy()
-for i in range(1, n):
-    m = lab == i; med = np.median(z[m]); zf[m] = med + 0.5 * (z[m] - med)
+if C.get("flat", "component") == "local":   # people overlapping in the photo at different depths stay separate
+    from scipy.ndimage import median_filter
+    zs = cv2.resize(np.where(fg > 0, z, np.nan).astype(np.float32), (W // 4, H // 4), interpolation=cv2.INTER_NEAREST)
+    loc = cv2.resize(median_filter(np.where(np.isnan(zs), 1e3, zs), size=15), (W, H), interpolation=cv2.INTER_LINEAR)
+    m = (fg > 0) & (loc < 500); zf[m] = loc[m] + 0.5 * (z[m] - loc[m])
+else:
+    for i in range(1, n):
+        m = lab == i; med = np.median(z[m]); zf[m] = med + 0.5 * (z[m] - med)
 zf = gaussian_filter(zf, 1.5)
 fge = cv2.erode(fg.astype(np.uint8), np.ones((5, 5), np.uint8))
 def tex(name, arr):
@@ -86,5 +95,5 @@ for f in range(FR):
     base = F*36.0/W
     cam.data.lens = 1.12*max(80.0, min(base, 1.15*base*(1 - y/Zl)))
     cam.data.lens *= C.get('zoom', 1.0)**t
-    if C['move'] == 'EMERGE': cam.data.lens = C.get('lens0', 60.0) + (C.get('lens1', 135.0)-C.get('lens0', 60.0))*CP.sm(t/0.6)   # push-zoom: lens grows at a constant rate so the background also flows forward
+    if C['move'] in ('EMERGE', 'CHAIN'): cam.data.lens = C.get('lens0', 60.0) + (C.get('lens1', 135.0)-C.get('lens0', 60.0))*CP.sm(t/0.6)   # push-zoom: lens grows at a constant rate so the background also flows forward
     sc.render.filepath = f"{out}/f{f:03d}.png"; bpy.ops.render.render(write_still=True)

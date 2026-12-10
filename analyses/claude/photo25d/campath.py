@@ -18,6 +18,21 @@ def path(C, P, t):
         g = sm((y-.509*D)/(.602*D))
         tgt = np.array([hx, D, fz*sm(y/(.463*D))])*(1-g) + np.array([hx+s*0.25, 0.96*C["far_dist"], 0.15])*g
         roll = s*14.0*sm(t/0.7)
+    elif C["move"] == "CHAIN":  # emerge from chest c1, then fly to c2 and either dive into it ("dive") or slow to a stop on a face ("face")
+        c1 = np.array(C["c1_m"]); c2 = np.array(C["c2_m"]); mode = C.get("c2_mode", "dive")
+        P0 = c1 - np.array([0, C.get("gap", 0.35), 0])
+        P1 = c1 + np.array([s*C.get("lat", 0.9), 0.3, 0.25])
+        E = c2 - np.array([0, C.get("c2_gap", 0.45 if mode == "dive" else 2.2), 0])
+        L1 = np.linalg.norm(P1-P0); L2 = np.linalg.norm(E-P1); a1 = L1/(L1+L2)
+        prof = [0,.25,.6,1] if mode == "dive" else [0,.38,.86,1]
+        a = float(PchipInterpolator([0,.3,.7,1], prof)(t))
+        pos = np.array([float(PchipInterpolator([0, a1, 1], [P0[k], P1[k], E[k]])(a)) for k in range(3)])
+        x, y, z = pos
+        g = 1.0 if C.get("drop_px") else sm(t/0.4)   # first hero removed (slide wipe): look ahead from frame 0
+        look2 = c2 + np.array([0, 0, C.get("look_up", 0.35 if mode == "dive" else 0.0)])   # watch the face while approaching
+        if mode == "dive": look2 = look2*(1-sm((t-0.78)/0.17)) + c2*sm((t-0.78)/0.17)       # drop to the chest for the dive
+        tgt = c1*(1-g) + look2*g
+        roll = s*6.0*(1-sm(t/0.5))
     elif C["move"] == "EMERGE":  # start 'gap' m in front of the hero's chest (frame filled by the jersey), slide past his side and fly on
         gap = C.get("gap", 0.4); ch = np.array([P["cxm"], D, P["czm"]])
         y = D - gap + (gap + C.get("run", 3.0))*float(PchipInterpolator([0,.15,.5,1],[0,.08,.45,1])(t))

@@ -1,0 +1,48 @@
+# カット仕様の書式（例）。単位: 距離はメートル、角度は度、時間は秒。
+# 写真上の座標は元写真のピクセル（左上が原点）。
+id: S01
+title: "例: 1年生の初ゴール"          # 台本の見出し
+status: spec                        # spec / board / layers / previz / qc / approved / final
+duration_s: 4.0
+fps: 24
+resolution: [1280, 720]
+
+source:
+  photo: drive:卒団動画/photos/P001.jpg
+  style: photo                      # photo / sketch（ラフスケッチ化してから使う）
+  hero_face_box: [607, 139, 730, 300]   # 主役の顔（検品に使う）
+
+camera:                             # カメラ1の位置から写真を撮ったと見なす
+  focal_mm: 50                      # 写真の画角に合わせた仮定値
+  sensor_mm: 36
+  hero_distance_m: 4.0              # 主役までの距離
+  move: push                        # push（寄る）/ pan（流す）/ sway（小さく揺らす）/ orbit（層を回す）
+  push_m: 0.8                       # move=push のとき前進量
+  pan_m: 0.0
+  roll_deg: [0, 4]                  # 開始と終了
+  ease: in_out
+  limits:
+    max_face_angle_deg: 13
+    max_face_scale: 2.0
+
+layers:                             # 手前から奥の順。Claude が切り分け後に埋める
+  - name: hero
+    file: drive:卒団動画/layers/S01/hero.png
+    depth_m: 4.0
+  - name: mid
+    file: drive:卒団動画/layers/S01/mid.png
+    depth_m: 9.0
+  - name: far
+    file: drive:卒団動画/plates/S01/far_inpainted.png
+    depth_m: 40.0
+# 板の置き方: 各板は depth_m の位置に置き、幅 = depth_m × sensor_mm / focal_mm × (画像幅/画像幅) で
+# カメラ1から見たとき元写真と画素単位で重なるようにする（視線方向の奥行きずらし）。
+
+transition_out:
+  type: occlusion_wipe              # cut / occlusion_wipe / layer_orbit / crossfade
+  frames: 10
+  note: "主役の肩が画面を覆った瞬間に S02 へ"
+
+qc:
+  face_id_min: 0.60                 # ArcFace 一致度（Claude が測る）
+  edge_check: true                  # 板の縁・穴の露出がないか

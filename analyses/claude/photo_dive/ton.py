@@ -1,5 +1,5 @@
 """Find, per scene, the frame at which the next photo is fully hidden behind the player; it is switched on there."""
-import sys,json; ONLY=sys.argv[2] if len(sys.argv)>2 else "ADEBC"; W=sys.argv[1]; sys.argv=["",W,"0:1:1","1","/tmp/none_ton","0.5"]; exec(open(W+"/code/render.py").read().split('if __name__==')[0])
+import sys,json; ONLY=sys.argv[2] if len(sys.argv)>2 else "ADEBCF"; W=sys.argv[1]; sys.argv=["",W,"0:1:1","1","/tmp/none_ton","0.5"]; exec(open(W+"/code/render.py").read().split('if __name__==')[0])
 K=[k for k in sc.KEYS]; out={}
 for s in ONLY:
     ts=[k[0] for k in K if k[1]==s]; te=[k[0] for k in K if k[1]==s and isinstance(k[3],str)][0]; best=None; L=[]

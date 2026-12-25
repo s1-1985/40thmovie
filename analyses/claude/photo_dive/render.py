@@ -13,7 +13,7 @@ in vec2 t; in float z; in vec3 wp; out vec4 o; uniform sampler2D tx; uniform flo
 void main(){ float b=log2(1.0+coc*abs(1.0/max(z,.05)-1.0/zf)); vec4 k=texture(tx,t,b);
  if(rim>0.0){ float a2=texture(tx,t+vec2(5.,-5.)*texel,1.0).a; float e=clamp(k.a-a2,0.,1.); k.rgb+=e*rim*vec3(1.5,.95,.5)*(0.25+k.rgb*2.2); }
  k.rgb*=gain*wb; vec3 d=normalize(wp-c); float s=pow(max(dot(d,normalize(sun)),0.),5.); vec3 fc=mix(vec3(.42,.36,.33),vec3(1.7,1.02,.52),s); float g=fog.x*(1.-exp(-max(z-1.5,0.)*3./fog.y))*(.55+1.1*s);
- k.rgb=mix(k.rgb,fc*k.a,clamp(g,0.,.8)); float n=near0>0.?smoothstep(.10,.32,z):1.; k*=n; if(k.a<.004) discard; o=k; }"""
+ k.rgb=mix(k.rgb,fc*k.a,clamp(g,0.,.8)); float n=near0>0.?smoothstep(.05,.14,z):1.; k*=n; if(k.a<.004) discard; o=k; }"""
 prog=ctx.program(VS,FS)
 PV="""#version 330
 in vec3 p; in vec3 ofs; in vec4 col; uniform mat3 R; uniform vec3 c; uniform vec2 lens; uniform float zf,fx,fy,coc; out vec4 k; out vec2 u;
@@ -35,8 +35,11 @@ def mesh(X,U,ok=None):
     h,w=X.shape[:2]; i=np.arange(h*w).reshape(h,w); q=np.stack([i[:-1,:-1],i[:-1,1:],i[1:,:-1],i[1:,:-1],i[:-1,1:],i[1:,1:]],-1).reshape(-1,6)
     if ok is not None: k=(ok[:-1,:-1]|ok[:-1,1:]|ok[1:,:-1]|ok[1:,1:]).reshape(-1); q=q[k]
     vb=ctx.buffer(np.dstack([X,U]).astype("f4").tobytes()); ib=ctx.buffer(q.astype("i4").tobytes()); return ctx.vertex_array(prog,[(vb,"3f 2f","p","uv")],ib)
-LOOK={"A":dict(bg=.74,fg=1.02,wb=(1.12,.97,.78)),"D":dict(bg=.52,fg=.52,wb=(1.08,.97,.83)),"E":dict(bg=.70,fg=.82,wb=(1.04,.97,.88)),"B":dict(bg=.42,fg=.66,wb=(1.15,.98,.76)),"C":dict(bg=.76,fg=1.18,wb=(1.14,.97,.78)),"F":dict(bg=.50,fg=.50,wb=(1.12,.97,.80))}
+LOOK={"A":dict(bg=.74,fg=1.02,wb=(1.12,.97,.78)),"D":dict(bg=.52,fg=.47,wb=(1.08,.97,.83)),"E":dict(bg=.70,fg=.82,wb=(1.04,.97,.88)),"B":dict(bg=.42,fg=.66,wb=(1.15,.98,.76)),"C":dict(bg=.76,fg=1.18,wb=(1.14,.97,.78)),"F":dict(bg=.46,fg=.41,wb=(1.12,.97,.80)),"G":dict(bg=.44,fg=1.16,wb=(1.08,.97,.86))}
 class Scene: pass
+def fine(rgb,a,u):                                             # finer texture for the small sources: Lanczos + light sharpening, no invented detail
+    if u==1: return rgb,a
+    h,w=a.shape; r=cv2.resize(rgb,(w*u,h*u),interpolation=cv2.INTER_LANCZOS4).astype(np.float32); r=np.clip(r+.45*(r-cv2.GaussianBlur(r,(0,0),1.6)),0,255).astype(np.uint8); return r,np.clip(cv2.resize(a,(w*u,h*u),interpolation=cv2.INTER_CUBIC),0,1)
 def softpad(big,px,py,W,H):                                     # outside the photo: melt the mirrored border into soft blur so no mirrored object is readable
     h,w=big.shape[:2]; yy,xx=np.mgrid[:h,:w].astype(np.float32); d=np.maximum.reduce([px-xx,xx-(px+W),py-yy]); a=np.clip(d/60,0,1)[...,None]; q=cv2.resize(big,(w//8,h//8),interpolation=cv2.INTER_AREA); b=cv2.resize(cv2.GaussianBlur(q,(0,0),7),(w,h)); g=cv2.resize(cv2.GaussianBlur(q,(0,0),22),(w,h)); c=np.clip((d-60)/260,0,1)[...,None]; return (big*(1-a)+(b*(1-c)+g*c)*a).astype(np.uint8)
 def ground_shadow(s,pl,W,H):
@@ -69,9 +72,11 @@ def load(s):
         if k=="ball":
             r=min(w,(m.sum()/np.pi)**.5*1.0); yy,xx=np.mgrid[:h,:w]; ys,xs=np.nonzero(m); cx,cy=(xs.min()+xs.max())/2,ys.min()+(xs.max()-xs.min())/2; r=(xs.max()-xs.min())/2; dl=-np.sqrt(np.clip(r*r-(xx-cx)**2-(yy-cy)**2,0,None))*z/sc.F
         else:
-            dd=d["disp"]; v=dd[m>.5]; lo,md,hi=np.percentile(v,[4,50,96]); n=np.clip((dd-md)/max(hi-lo,1e-3),-.6,.6); er=cv2.erode(m,np.ones((5,5)),borderType=cv2.BORDER_REPLICATE); g=lambda i:cv2.GaussianBlur(i.astype(np.float32),(0,0),6); n=g(n*er)/np.maximum(g(er),1e-3); R=max(8,.07*min(w,h)); e=np.clip(dt/R,0,1); dl=-n*T-(np.sqrt(1-(1-e)**2)-1)*T*.18; dl=cv2.GaussianBlur(dl.astype(np.float32),(0,0),3); ins=cv2.erode(m,np.ones((9,9)),borderType=cv2.BORDER_REPLICATE)>.5; iy,ix=ndi.distance_transform_edt(~ins,return_distances=False,return_indices=True); dl=cv2.GaussianBlur(dl[iy,ix],(0,0),2)
+            dd=d["disp"]; v=dd[m>.5]; lo,md,hi=np.percentile(v,[4,50,96]); n=np.clip((dd-md)/max(hi-lo,1e-3),-.6,.6); er=cv2.erode(m,np.ones((5,5)),borderType=cv2.BORDER_REPLICATE); g=lambda i:cv2.GaussianBlur(i.astype(np.float32),(0,0),6); n=g(n*er)/np.maximum(g(er),1e-3); R=max(8,.07*min(w,h)); e=np.clip(dt/R,0,1); dl=-n*T-(np.sqrt(1-(1-e)**2)-1)*T*.18; dl=cv2.GaussianBlur(dl.astype(np.float32),(0,0),3); ins=cv2.erode(m,np.ones((9,9)),borderType=cv2.BORDER_REPLICATE)>.5; iy,ix=ndi.distance_transform_edt(~ins,return_distances=False,return_indices=True); dl=cv2.GaussianBlur(dl[iy,ix],(0,0),2); fx0,fy0,fx1,fy1=d["face"]
+            if fy1>fy0:                                                # keep the face (and hair) close to a plane: no stretching of features off axis
+                fh=fy1-fy0; yy,xx=np.mgrid[:h,:w].astype(np.float32); rr=np.hypot((xx+x0-(fx0+fx1)/2)/(.95*fh),(yy+y0-(fy0+fy1)/2+.12*fh)/(1.05*fh)); fwt=np.clip((1.35-rr)/.6,0,1); fwt=fwt*fwt*(3-2*fwt); ins_=(rr<.6)&(m>.5); mu=dl[ins_].mean(); dl=dl*(1-fwt)+(mu+.30*(dl-mu))*fwt
         st=5; ys=np.unique(np.r_[np.arange(0,h-1,st),h-1]); xs=np.unique(np.r_[np.arange(0,w-1,st),w-1]); X,Y=np.meshgrid(xs,ys); Z=z+dl[Y,X]; kk=sc.PW/W/sc.F; P=np.dstack([(X+x0-W/2)*kk*Z,(Y+y0-H/2)*kk*Z,Z]); al=cv2.dilate(a,np.ones((9,9)))
-        q.items.append(dict(k=k,z=z,c=np.array([((x0+x1)/2-W/2)*kk*z,((y0+y1)/2-H/2)*kk*z,z]),va=mesh(P,np.dstack([(X+.5)/w,(Y+.5)/h]),al[Y,X]>.003),t=tex(rgb,a),texel=(1/w,1/h)))
+        q.items.append(dict(k=k,z=z,c=np.array([((x0+x1)/2-W/2)*kk*z,((y0+y1)/2-H/2)*kk*z,z]),fc=np.array([((d["face"][0]+d["face"][2])/2-W/2)*kk*z,((d["face"][1]+d["face"][3])/2-H/2)*kk*z,z]),va=mesh(P,np.dstack([(X+.5)/w,(Y+.5)/h]),al[Y,X]>.003),t=tex(*fine(rgb,a,1 if s in "EG" else 2)),texel=(1/w,1/h)))
     q.pan=sc.panel(s)
     if q.pan:
         p=q.pan; b=.055; hw,hh=p["w"]/2*(1+2*b),p["h"]/2+p["w"]*b; g=np.array([[-hw,-hh],[hw,-hh],[-hw,hh],[hw,hh]]); P=np.array([p["c"]+p["R"]@np.array([x,y,0]) for x,y in g]); U=np.array([[0,0],[1,0],[0,1],[1,1]])
@@ -80,7 +85,7 @@ def load(s):
     for p,z,e in zip(pts,sz,br):
         for ox,oy in((-1,-1),(1,-1),(1,1),(-1,1)): V.append([*p,ox*z,oy*z,0,1.5*e,1.05*e,.55*e,0])
     I=[]
-    B={"A":(790,1000,2.9,120),"B":(690,835,2.75,170),"C":(470,800,2.65,330),"D":(860,1000,2.25,200),"E":(1350,1330,2.4,60),"F":(588,940,2.55,200)}[s]; o0=sc.ray(B[0],B[1],W,H)*B[2]; gc={"A":(.10,.15,.035),"B":(.05,.06,.05),"C":(.07,.09,.04),"D":(.36,.26,.13),"E":(.34,.25,.12),"F":(.10,.13,.06)}[s]
+    B={"A":(790,1000,2.9,120),"B":(690,835,2.75,170),"C":(470,800,2.65,330),"D":(860,1000,2.25,200),"E":(1350,1330,2.4,60),"F":(588,940,2.55,200),"G":(900,1590,2.6,0)}[s]; o0=sc.ray(B[0],B[1],W,H)*B[2]; gc={"A":(.10,.15,.035),"B":(.05,.06,.05),"C":(.07,.09,.04),"D":(.36,.26,.13),"E":(.34,.25,.12),"F":(.10,.13,.06),"G":(.1,.1,.1)}[s]
     for _ in range(B[3]):                                             # turf kicked up by the ball, hanging in the air
         th=rng.uniform(-np.pi,np.pi); r=abs(rng.normal(0,.55)); p=o0+np.array([np.cos(th)*r,-abs(rng.normal(0,.26))*(.3+r),np.sin(th)*r*.7-.1]); L=rng.uniform(.003,.010); w_=rng.uniform(.0012,.0030); an=rng.uniform(0,np.pi); ca,sa=np.cos(an),np.sin(an); e=rng.uniform(.6,1.6)
         for ox,oy in((-1,-1),(1,-1),(1,1),(-1,1)): V.append([*p,ox*L*ca-oy*w_*sa,ox*L*sa+oy*w_*ca,1,gc[0]*e,gc[1]*e,gc[2]*e,1])
@@ -112,7 +117,7 @@ def draw(s,P,R,lens,zf,ap,level):
         if ty: FB[level+1].color_attachments[0].use(1); wp_["win"].value=1; wp_["res"].value=(OW,OH); wp_["b"].value=o["b"]; wp_["paper"].value=(.92,.86,.76); o["va"].render(moderngl.TRIANGLE_STRIP)
         else:
             if z<-.4: continue
-            prog["rim"].value=.6; prog["gain"].value=LOOK[s]["fg"]; prog["near0"].value=1; prog["texel"].value=o["texel"]; o["t"].use(0); ctx.enable(moderngl.DEPTH_TEST); F_.depth_mask=True; o["va"].render(); ctx.disable(moderngl.DEPTH_TEST)
+            prog["rim"].value=.6; prog["gain"].value=LOOK[s]["fg"]; prog["wb"].value=tuple(1+(v-1)*.7 for v in LOOK[s]["wb"]); prog["near0"].value=1; prog["texel"].value=o["texel"]; o["t"].use(0); ctx.enable(moderngl.DEPTH_TEST); F_.depth_mask=True; o["va"].render(); ctx.disable(moderngl.DEPTH_TEST)
     ctx.enable(moderngl.DEPTH_TEST); F_.depth_mask=False; q.part.render(); F_.depth_mask=True; return F_
 CP,CR,TE=sc.campath(); TK=[(k[0],k[1],k[2]) for k in sc.KEYS]
 def state(t): t=min(max(t,0),TE); return CP(t),CR(t).as_matrix()
@@ -130,11 +135,11 @@ def cur(t):                                                           # switch w
 STR=next(k for k in (7,5,3,1) if np.gcd(k,N)==1); hal=[]
 for i in range(N): r=np.sqrt((i+.5)/N); a=i*2.399963; hal.append((r*np.cos(a),r*np.sin(a)))
 def focus(t,s,P,R):
-    p,Rl=sc.local(s,P,R); hz=[o for o in SCN[s].items if o["k"] in("hero","mid")][0]; z=float(np.dot(Rl[:,2],hz["c"]-p)); pan=SCN[s].pan
+    p,Rl=sc.local(s,P,R); hz=[o for o in SCN[s].items if o["k"] in("hero","mid")][0]; z=float(np.dot(Rl[:,2],hz["fc"]-p)); pan=SCN[s].pan
     if pan:
         zp=float(np.dot(Rl[:,2],pan["c"]-p)); w=np.clip((1.05-z)/.75,0,1); z=max(z,.5)*(1-w)+max(zp,.6)*w
         # near the panel, focus runs ahead to the hero of the next photo
-        if zp<1.9: q=SCN[pan["to"]]; h=[o for o in q.items if o["k"] in("hero","mid")][0]; pn,Rn=sc.local(pan["to"],P,R); zn=float(np.dot(Rn[:,2],h["c"]-pn)); k=np.clip((1.9-zp)/.9,0,1); z=z*(1-k)+zn*k
+        if zp<1.9: q=SCN[pan["to"]]; h=[o for o in q.items if o["k"] in("hero","mid")][0]; pn,Rn=sc.local(pan["to"],P,R); zn=float(np.dot(Rn[:,2],h["fc"]-pn)); k=np.clip((1.9-zp)/.9,0,1); z=z*(1-k)+zn*k
     return max(z,.45)
 if __name__=="__main__":
     t0=time.time()

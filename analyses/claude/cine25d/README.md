@@ -30,3 +30,12 @@ ffmpeg -i a.mp4 -i b.mp4 -filter_complex "[0][1]xfade=transition=fade:duration=0
 - 参考動画にある「手前を横切る物」「エフェクトの層」「写真の中の写真の枠」は、まだ入れていない(`BTS_deep_analysis.md` §3)。
 
 `proto25d.py` は前の版(背景をぼかしで埋めた版)で、`cine25d.py` が中で関数を読み込むため残してある。
+
+## Muse用ランナー(run_shots.py)
+Driveの `卒団動画/` と同じ並び(`photos/`, `layers/P00x/`, `plates/`)のフォルダから、ショットを順に描いて0.4秒のフェードでつなぐ。
+```
+python -I run_shots.py <卒団動画フォルダ> out.mp4 P001 P002 P003
+```
+- 背景(`plates/P00x_clean.png`, `P00x_cine.png`)はChatGPTが作る。切り抜きと深度(`layers/`)はClaudeが作成済み。
+- 逆光背景の深度は、無ければ初回に自動で推定する。
+- 確認用に `STEP=30` を付けるとコマを間引いて描く(このときの動画は1コマになるので、`cine_wd/frc_*/` の画像で確認する)。

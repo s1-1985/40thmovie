@@ -1,5 +1,7 @@
 # analysis.md — 参考動画3本の映像分析（Claude）
 
+> 訂正あり（2026-12-26）: 「人物は大きく動いている」「画角」「緩急」「終盤の減速」は誤りだった。 [reference_deep2/README.md](reference_deep2/README.md) を先に読むこと。
+
 根拠表記: ［確実］=動画フレーム/計測で直接確認、［可能性が高い］=強い推論、［推測］=仮説。
 情報源: ユーザー提示の参考動画3本（下記A/B/C）を ffprobe / ffmpeg で展開して目視（1秒刻み全編、0.5秒刻み重要区間）＋ `tools/analyze_reference.py` による定量計測（`reference_metrics_1s.csv`）。他AIの成果物は参照していない。
 

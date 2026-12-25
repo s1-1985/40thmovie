@@ -17,7 +17,7 @@ void main(){ float b=log2(1.0+coc*abs(1.0/max(z,.05)-1.0/zf)); vec4 k=texture(tx
 prog=ctx.program(VS,FS)
 PV="""#version 330
 in vec3 p; in vec3 ofs; in vec4 col; uniform mat3 R; uniform vec3 c; uniform vec2 lens; uniform float zf,fx,fy,coc; out vec4 k; out vec2 u;
-void main(){ vec3 q=transpose(R)*(p-c); float cr=0.55*coc*abs(1.0-q.z/zf)/1.0; float l0=max(length(ofs.xy),1e-5); float k0=ofs.z>0.?1.+cr/l0*.7:sqrt(1.+cr*cr*2./(l0*l0)); q.xy+=ofs.xy*k0; vec2 s=q.xy-lens+lens*q.z/zf; u=vec2(gl_VertexID%4==0||gl_VertexID%4==3?-1:1,gl_VertexID%4<2?-1:1); k=col; k*=smoothstep(.06,.25,q.z)/(k0*k0); if(ofs.z>0.) u=vec2(0); gl_Position=vec4(s.x*fx,-s.y*fy,(q.z*1.0002-0.04),q.z);} """
+void main(){ vec3 q=transpose(R)*(p-c); float cr=0.55*coc*abs(1.0-q.z/zf)/1.0; float l0=max(length(ofs.xy),1e-5); float k0=ofs.z>0.?1.+cr/l0*.7:sqrt(1.+cr*cr*2./(l0*l0)); q.xy+=ofs.xy*k0; vec2 s=q.xy; u=vec2(gl_VertexID%4==0||gl_VertexID%4==3?-1:1,gl_VertexID%4<2?-1:1); k=col; k*=smoothstep(.06,.25,q.z)/(k0*k0); if(ofs.z>0.) u=vec2(0); gl_Position=vec4(s.x*fx,-s.y*fy,(q.z*1.0002-0.04),q.z);} """
 PF="""#version 330
 in vec4 k; in vec2 u; out vec4 o; void main(){ float a=exp(-dot(u,u)*2.5); o=k*a; }"""
 pp=ctx.program(PV,PF)

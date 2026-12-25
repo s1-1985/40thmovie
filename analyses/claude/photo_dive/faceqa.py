@@ -4,7 +4,7 @@ import sys,glob,os,cv2,numpy as np
 W,D,O=sys.argv[1:4]; sys.path.insert(0,W+"/code"); import scenes as sc
 ONLY=sys.argv[4] if len(sys.argv)>4 else sc.ORDER
 from insightface.app import FaceAnalysis
-app=FaceAnalysis("buffalo_l",root=W+"/../models",providers=["CPUExecutionProvider"],allowed_modules=["detection","landmark_2d_106","recognition"]); app.prepare(ctx_id=-1,det_size=(640,640))
+app=FaceAnalysis("buffalo_l",root=os.environ.get("MODELS",W+"/../models"),providers=["CPUExecutionProvider"],allowed_modules=["detection","landmark_2d_106","recognition"]); app.prepare(ctx_id=-1,det_size=(640,640))
 def crop(im,f,H=420):
     x0,y0,x1,y1=f.bbox; cx,cy=(x0+x1)/2,(y0+y1)/2-(y1-y0)*.12; s=(y1-y0)*.95; k=H/(2*s); return cv2.warpAffine(im,np.array([[k,0,H/2-cx*k],[0,k,H/2-cy*k]]),(H,H),flags=cv2.INTER_CUBIC)
 def lum(im,f):

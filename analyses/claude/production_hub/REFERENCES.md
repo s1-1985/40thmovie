@@ -10,15 +10,18 @@
 | 場所 | 内容 | 分析 |
 |---|---|---|
 | `drive:参考動画/*.mp4`(ハッシュ名の15本) | 描線レイヤーの切り替え(R05など)、@h.c7655 の作品 | `analyses/claude/illustration-transitions/` |
-| `drive:参考動画/FPV_止まった世界/FPV_A_1000295984.mp4` | 参考A: 時間の止まった世界をカメラがすり抜ける | `analyses/claude/analysis.md`, `deep_analysis.md` |
+| `drive:参考動画/FPV_止まった世界/FPV_A_1000295984.mp4` | 参考A: 時間の止まった世界をカメラがすり抜ける | `analyses/claude/analysis.md`, `deep_analysis.md`。訂正と音の分析は `analyses/claude/reference_deep2/` |
 | `drive:参考動画/FPV_止まった世界/FPV_B_1000295985.mp4` | 参考B: 同上 | 同上 |
 | `drive:参考動画/FPV_止まった世界/FPV_C_1000296057.mp4` | 参考C: 同上 | 同上 |
-| `drive:参考動画/2.5D_BTS/BTS1_1000300638_政治劇_タイムライン.mp4` | 静止画を切り抜いて層にし、カメラで撮る(編集ソフトのタイムライン付き) | `analyses/claude/cine25d/BTS_deep_analysis.md` |
+| `drive:参考動画/2.5D_BTS/BTS1_1000300638_政治劇_タイムライン.mp4` | 静止画を切り抜いて層にし、カメラで撮る(編集ソフトのタイムライン付き) | `analyses/claude/cine25d/BTS_deep_analysis.md`。つなぎの訂正は `analyses/claude/reference_deep2/` |
 | `drive:参考動画/2.5D_BTS/BTS2_1000300640_戦争_3Dカード配置.mp4` | 同上(3D空間のカード配置が見える) | 同上 |
 | `drive:参考動画/2.5D_BTS/BTS3_1000300648_写真から机上の写真へ_Fusion.mp4` | 場面から引くと机の上の写真になる(Fusionのノード画面付き) | 同上 |
 | `drive:参考動画/2.5D_BTS/BTS4_1000300653_WW2_数百枚のカード群衆.mp4` | 数百枚の兵士カードで群衆を組む | 同上 |
 | `drive:参考動画/2.5D_BTS/BTS5_1000300661_ギャング街路_パペット変形.mp4` | 街路を数十枚のカードで組み、人物をパペット変形で動かす | 同上 |
-| `drive:参考動画/2.5D_BTS/参考_1000300650_実写と詩的テロップ.mp4` | 別系統。実写と詩的なテロップ | 未分析 |
+| `drive:参考動画/2.5D_BTS/参考_1000300650_実写と詩的テロップ.mp4` | 別系統。実写と詩的なテロップ（音声なし） | `analyses/claude/reference_deep2/`（findings.md） |
+
+### まだ見られていない動画
+直下の15本のうち9本は10MBを超えていて、ドライブ接続ツールが渡さない。ファイル名と、見られるようにする方法は `analyses/claude/reference_deep2/README.md` にある。
 
 ## 置き場所の決まり
 - 新しい参考動画は `drive:参考動画/` の下に、系統ごとのフォルダを作って置く。

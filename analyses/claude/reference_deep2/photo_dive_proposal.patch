@@ -1,0 +1,141 @@
+diff --git a/analyses/claude/photo_dive/render.py b/analyses/claude/photo_dive/render.py
+index 7c5aa53..ac24bdd 100644
+--- a/analyses/claude/photo_dive/render.py
++++ b/analyses/claude/photo_dive/render.py
+@@ -13,7 +13,7 @@ in vec2 t; in float z; in vec3 wp; out vec4 o; uniform sampler2D tx; uniform flo
+ void main(){ float b=log2(1.0+coc*abs(1.0/max(z,.05)-1.0/zf)); vec4 k=texture(tx,t,b);
+  if(rim>0.0){ float a2=texture(tx,t+vec2(5.,-5.)*texel,1.0).a; float e=clamp(k.a-a2,0.,1.); k.rgb+=e*rim*vec3(1.5,.95,.5)*(0.25+k.rgb*2.2); }
+  k.rgb*=gain*wb; vec3 d=normalize(wp-c); float s=pow(max(dot(d,normalize(sun)),0.),5.); vec3 fc=mix(vec3(.42,.36,.33),vec3(1.7,1.02,.52),s); float g=fog.x*(1.-exp(-max(z-1.5,0.)*3./fog.y))*(.55+1.1*s);
+- k.rgb=mix(k.rgb,fc*k.a,clamp(g,0.,.8)); float n=near0>0.?smoothstep(.10,.32,z):1.; k*=n; if(k.a<.004) discard; o=k; }"""
++ k.rgb=mix(k.rgb,fc*k.a,clamp(g,0.,.8)); float n=near0>0.?smoothstep(.04,.12,z):1.; k*=n; if(k.a<.004) discard; o=k; }"""
+ prog=ctx.program(VS,FS)
+ PV="""#version 330
+ in vec3 p; in vec3 ofs; in vec4 col; uniform mat3 R; uniform vec3 c; uniform vec2 lens; uniform float zf,fx,fy,coc; out vec4 k; out vec2 u;
+@@ -72,6 +72,11 @@ def load(s):
+             dd=d["disp"]; v=dd[m>.5]; lo,md,hi=np.percentile(v,[4,50,96]); n=np.clip((dd-md)/max(hi-lo,1e-3),-.6,.6); er=cv2.erode(m,np.ones((5,5)),borderType=cv2.BORDER_REPLICATE); g=lambda i:cv2.GaussianBlur(i.astype(np.float32),(0,0),6); n=g(n*er)/np.maximum(g(er),1e-3); R=max(8,.07*min(w,h)); e=np.clip(dt/R,0,1); dl=-n*T-(np.sqrt(1-(1-e)**2)-1)*T*.18; dl=cv2.GaussianBlur(dl.astype(np.float32),(0,0),3); ins=cv2.erode(m,np.ones((9,9)),borderType=cv2.BORDER_REPLICATE)>.5; iy,ix=ndi.distance_transform_edt(~ins,return_distances=False,return_indices=True); dl=cv2.GaussianBlur(dl[iy,ix],(0,0),2)
+         st=5; ys=np.unique(np.r_[np.arange(0,h-1,st),h-1]); xs=np.unique(np.r_[np.arange(0,w-1,st),w-1]); X,Y=np.meshgrid(xs,ys); Z=z+dl[Y,X]; kk=sc.PW/W/sc.F; P=np.dstack([(X+x0-W/2)*kk*Z,(Y+y0-H/2)*kk*Z,Z]); al=cv2.dilate(a,np.ones((9,9)))
+         q.items.append(dict(k=k,z=z,c=np.array([((x0+x1)/2-W/2)*kk*z,((y0+y1)/2-H/2)*kk*z,z]),va=mesh(P,np.dstack([(X+.5)/w,(Y+.5)/h]),al[Y,X]>.003),t=tex(rgb,a),texel=(1/w,1/h)))
++    for e in getattr(sc,"EXTRA",{}).get(s,[]):
++        d=np.load(f"{W0}/prep/{e['src'][0]}_{e['src'][1]}.npz"); a=d["a"].astype(np.float32)/255; rgb=d["rgb"]
++        if e.get("flip"): a=a[:,::-1].copy(); rgb=rgb[:,::-1].copy()
++        h,w=a.shape; hh=e["h"]; ww=hh*w/h; c_=np.array(e["c"],float); yw=np.radians(e.get("yaw",0)); rx=np.array([np.cos(yw),0,-np.sin(yw)]); ry=np.array([0,1.,0]); rl=np.radians(e.get("roll",0)); rx,ry=np.cos(rl)*rx+np.sin(rl)*ry,-np.sin(rl)*rx+np.cos(rl)*ry
++        gx,gy=np.meshgrid(np.linspace(-.5,.5,9),np.linspace(-.5,.5,13)); Pq=c_+gx[...,None]*ww*rx+gy[...,None]*hh*ry; q.items.append(dict(k="x",z=c_[2],c=c_,va=mesh(Pq,np.dstack([gx+.5,gy+.5])),t=tex(rgb,a),texel=(1/w,1/h)))
+     q.pan=sc.panel(s)
+     if q.pan:
+         p=q.pan; b=.055; hw,hh=p["w"]/2*(1+2*b),p["h"]/2+p["w"]*b; g=np.array([[-hw,-hh],[hw,-hh],[-hw,hh],[hw,hh]]); P=np.array([p["c"]+p["R"]@np.array([x,y,0]) for x,y in g]); U=np.array([[0,0],[1,0],[0,1],[1,1]])
+diff --git a/analyses/claude/photo_dive/scenes.py b/analyses/claude/photo_dive/scenes.py
+index 51eb787..f559821 100644
+--- a/analyses/claude/photo_dive/scenes.py
++++ b/analyses/claude/photo_dive/scenes.py
+@@ -3,12 +3,12 @@ import numpy as np
+ HF=58.0; PW=1568.; F=PW/2/np.tan(np.radians(HF/2))
+ # yh horizon row; yf/z0 reference foot row and its distance; g stretches the far ground; yb row where ground meets the backdrop; z per object
+ SC={
+-"A":dict(yh=-150,yf=1035,z0=3.0,g=1.1,yb=None,zmax=60,z=dict(hero=3.0,opp=1.25),fog=(.16,30),panel=dict(px=(752,575),z=6.4,w=1.05,roll=-27,yaw=8,pitch=-9,to="D")),
+-"D":dict(yh=400,yf=975,z0=3.3,g=2.2,yb=596,zmax=45,z=dict(R1=2.85,C1=2.62,mid=3.3,L2=2.6,opp=2.65,L1=2.4,C0=2.45,ball=2.3),fog=(.09,45),panel=dict(px=(872,430),z=7.0,w=1.05,roll=-30,yaw=10,pitch=0,to="E")),
+-"E":dict(yh=250,yf=1650,z0=2.4,g=1.15,yb=690,zmax=40,z=dict(hero=2.4),fog=(.12,30),panel=dict(px=(1395,800),z=6.5,w=1.35,roll=-24,yaw=17,pitch=-7,to="B")),
+-"B":dict(yh=406,yf=815,z0=3.0,g=5.5,yb=768,zmax=40,z=dict(hero=3.0,ball=2.9,opp=1.45),fog=(.08,30),panel=dict(px=(806,235),z=5.35,w=.72,roll=-31,yaw=12,pitch=16,to="C")),
+-"C":dict(yh=348,yf=785,z0=3.0,g=2.0,yb=405,zmax=42,z=dict(far=20,hero=3.0,ball=2.75,opp=1.55),fog=(.16,40),panel=dict(px=(640,430),z=6.4,w=1.05,roll=-26,yaw=-14,pitch=0,to="F")),
+-"F":dict(yh=330,yf=872,z0=3.0,g=1.8,yb=640,zmax=42,z=dict(hero=3.0,ball=2.6),fog=(.16,40),panel=None)}
++"A":dict(yh=-150,yf=1035,z0=3.0,g=1.1,yb=None,zmax=60,z=dict(hero=3.0,opp=.75),fog=(.16,30),panel=dict(px=(707,665),z=4.55,w=0.584,roll=-27,yaw=8,pitch=-9,to="D")),
++"D":dict(yh=400,yf=975,z0=3.3,g=2.2,yb=596,zmax=45,z=dict(R1=2.85,C1=2.62,mid=3.3,L2=2.6,opp=2.65,L1=2.4,C0=2.45,ball=2.3),fog=(.09,45),panel=dict(px=(962,520),z=4.85,w=0.570,roll=-28,yaw=10,pitch=0,to="E")),
++"E":dict(yh=250,yf=1650,z0=2.4,g=1.15,yb=690,zmax=40,z=dict(hero=2.4),fog=(.12,30),panel=dict(px=(1380,860),z=4.45,w=0.730,roll=-24,yaw=17,pitch=-7,to="B")),
++"B":dict(yh=406,yf=815,z0=3.0,g=5.5,yb=768,zmax=40,z=dict(hero=3.0,ball=2.9,opp=.80),fog=(.08,30),panel=dict(px=(765,480),z=4.30,w=0.458,roll=-28,yaw=12,pitch=5,to="C")),
++"C":dict(yh=348,yf=785,z0=3.0,g=2.0,yb=405,zmax=42,z=dict(far=20,hero=3.0,ball=2.75,opp=.80),fog=(.16,40),panel=dict(px=(550,475),z=4.55,w=0.584,roll=-24,yaw=-14,pitch=0,to="F")),
++"F":dict(yh=330,yf=872,z0=3.0,g=1.8,yb=640,zmax=42,z=dict(hero=3.0,ball=.80),fog=(.16,40),panel=None)}
+ ORDER="ADEBCF"
+ SIZE={"A":(1568,1046),"B":(1567,1045),"C":(1565,1046),"D":(1570,1042),"E":(2000,1333),"F":(1565,1046)}
+ def ray(x,y,W,H): return np.array([(x-W/2)/F*PW/W,(y-H/2)/F*PW/W,1.0])
+@@ -26,38 +26,50 @@ G={"A":(np.eye(3),np.zeros(3))}
+ for a in ORDER[:-1]:
+     p=panel(a); R=p["R"]; t=p["c"]-R@np.array([0,0,p["d"]]); Rg,tg=G[a]; G[p["to"]]=(Rg@R,Rg@t+tg)
+ # t, scene, position, look-at (photo px, depth), roll.  "P" = look at the next photo.  Position None = the photographer's own spot.
+-KEYS=[
+-(0.0,"A",(.33,-.17,.80),(1000,330,3),4),
+-(0.9,"A",(.13,-.24,.98),(830,320,3),2),
+-(1.9,"A",(-.02,-.40,1.62),(790,300,3),-2),
+-(2.7,"A",(-.24,-.50,2.10),(760,290,3),-7),
+-(3.35,"A",(-.62,-.38,3.0),"P",-15),
+-(4.2,"D",None,None,0),
+-(5.1,"D",(.13,-.14,.72),(800,420,3),5),
+-(6.0,"D",(.12,-.44,1.45),(850,260,3.3),4),
+-(6.75,"D",(.04,-.62,2.02),(880,215,3.3),-4),
+-(7.4,"D",(-.32,-.56,3.0),"P",-14),
+-(8.2,"E",None,None,0),
+-(9.0,"E",(.09,-.16,.62),(1290,480,2.4),4),
+-(9.9,"E",(.16,-.36,1.18),(1265,370,2.4),2),
+-(10.6,"E",(-.06,-.36,1.62),(1240,400,2.4),-6),
+-(11.25,"E",(-.30,-.12,2.6),"P",-13),
+-(12.05,"B",None,None,0),
+-(12.8,"B",(.02,.06,.80),(765,470,3),6),
+-(13.6,"B",(-.05,-.04,1.50),(765,360,3),8),
+-(14.3,"B",(-.33,-.16,2.12),(760,330,3),-6),
+-(14.8,"B",(-.55,-.22,2.95),"P",-16),
+-(15.45,"C",None,None,0),
+-(16.3,"C",(-.06,-.22,.80),(790,380,3),5),
+-(17.2,"C",(-.12,-.44,1.55),(710,270,3),2),
+-(17.85,"C",(.05,-.46,1.92),(700,262,3),7),
+-(18.5,"C",(.50,-.42,2.85),"P",10),
+-(19.45,"F",None,None,0),
+-(20.2,"F",(-.06,.12,.72),(990,350,3),-6),
+-(21.0,"F",(.14,-.12,1.22),(1110,250,3),-3),
+-(22.2,"F",(.48,-.48,1.62),(1150,190,3),1),
+-(23.5,"F",(.62,-.66,1.90),(1158,160,3),0),
+-(24.8,"F",(.68,-.70,2.06),(1160,150,3),-1)]
++WAY=[ # scene, position, look-at, roll, speed factor of the stretch that ends here.   times are computed below
++("A",(.17,-.09,.38),(1000,330,3),4,1),
++("A",(.13,-.24,.98),(830,320,3),1,1),
++("A",(-.02,-.40,1.62),(790,300,3),-4,1),
++("A",(-.24,-.50,2.10),(760,290,3),-10,.9),
++("A",(-.30,-.22,2.86),"P",-19,1.1),
++("D",None,None,0,1.35),
++("D",(.13,-.14,.72),(800,420,3),3,1),
++("D",(.12,-.44,1.45),(850,260,3.3),-1,1),
++("D",(.04,-.62,2.02),(880,215,3.3),-8,.9),
++("D",(-.07,-.42,3.10),"P",-18,1.1),
++("E",None,None,0,1.35),
++("E",(.09,-.16,.62),(1290,480,2.4),2,1),
++("E",(.16,-.36,1.18),(1265,370,2.4),-2,1),
++("E",(-.06,-.36,1.62),(1240,400,2.4),-9,.9),
++("E",(.16,-.10,2.28),"P",-17,1.1),
++("B",None,None,0,1.35),
++("B",(.02,.06,.80),(765,470,3),3,1),
++("B",(-.05,-.04,1.50),(765,360,3),1,1),
++("B",(-.24,-.10,2.05),(755,350,3),-9,.9),
++("B",(-.36,-.06,2.86),"P",-19,1.1),
++("C",None,None,0,1.35),
++("C",(-.06,-.22,.80),(790,380,3),4,1),
++("C",(-.12,-.44,1.55),(710,270,3),0,1),
++("C",(.05,-.46,1.92),(700,262,3),-2,.9),
++("C",(.02,-.30,2.84),"P",-10,1.1),
++("F",None,None,0,1.35),
++("F",(-.06,.12,.72),(990,350,3),-5,1),
++("F",(.14,-.12,1.22),(1110,250,3),-3,.9),
++("F",(.40,-.40,1.50),(1150,190,3),0,.62),
++("F",(.55,-.57,1.76),(1158,160,3),-1,.5)]
++V0=.88; TURN=40.                                       # m/s, and the fastest turn allowed (deg/s)
++def _pose(s,p,lk,r):
++    W,H=SIZE[s]; Rg,tg=G[s]
++    if p is None: return tg.copy(),Rg
++    p=np.array(p,float); tgt=panel(s)["c"] if lk=="P" else ray(lk[0],lk[1],W,H)*lk[2]; f=tgt-p; f/=np.linalg.norm(f); x=np.cross([0,1,0],f); x/=np.linalg.norm(x); return Rg@p+tg,Rg@(np.stack([x,np.cross(f,x),f],1)@rot(0,0,r))
++def _times():
++    t=0.; K=[]; q=None
++    for s,p,lk,r,v in WAY:
++        P,R=_pose(s,p,lk,r)
++        if q is not None: t+=max(np.linalg.norm(P-q[0])/(V0*v),np.degrees(np.arccos(np.clip((np.trace(q[1].T@R)-1)/2,-1,1)))/TURN)
++        K.append((round(t,3),s,p,lk,r)); q=(P,R)
++    return K
++KEYS=_times()
+ def campath():
+     from scipy.interpolate import PchipInterpolator,CubicHermiteSpline
+     from scipy.spatial.transform import Rotation as Ro, RotationSpline
+@@ -71,6 +83,8 @@ def campath():
+     T=np.array(T);P=np.array(P); v=np.zeros_like(P)              # Catmull-Rom tangents, limited so the camera never overshoots a pass
+     for i in range(1,len(T)-1):
+         a=(P[i]-P[i-1])/(T[i]-T[i-1]); b=(P[i+1]-P[i])/(T[i+1]-T[i]); h0,h1=T[i]-T[i-1],T[i+1]-T[i]; m=(a*h1+b*h0)/(h0+h1); lim=2.0*min(np.linalg.norm(a),np.linalg.norm(b)); n=np.linalg.norm(m); v[i]=m*min(1,lim/max(n,1e-9))
+-    v[0]=(P[1]-P[0])/(T[1]-T[0])*.8
++    v[0]=(P[1]-P[0])/(T[1]-T[0]); v[-1]=(P[-1]-P[-2])/(T[-1]-T[-2])
+     return CubicHermiteSpline(T,P,v),RotationSpline(T,Ro.from_matrix(np.array(Q))),T[-1]
+ def local(s,P,R): Rg,tg=G[s]; return Rg.T@(P-tg),Rg.T@R
++
++EXTRA={"A":[dict(src=("D","ball"),c=(-.15,.15,3.38),h=.21)],"E":[dict(src=("D","ball"),c=(.58,.27,2.98),h=.21)]}

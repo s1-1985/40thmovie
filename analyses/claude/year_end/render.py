@@ -4,7 +4,7 @@
 使い方: python3 render.py <素材> <manifest.csv> <selection.csv> <曲.mp3> <出力.mp4>
          [--blurred ぼかし済みフォルダ] [--seconds 20]
 selection.csv の decision=use の行を sequence の順に、1打点に1枚ずつ出す。
-必要なもの: Pillow, numpy, opencv-python-headless, ffmpeg。insightface があれば顔を避けて切り抜く。
+必要なもの: Pillow, numpy, opencv-python-headless, ffmpeg。
 """
 import argparse, csv, subprocess, sys
 from pathlib import Path
@@ -22,17 +22,6 @@ except ImportError:
 W, H, FPS, START, END = 1920, 1080, 30, 38.0, 220.0
 
 
-def face_finder():
-    try:
-        from insightface.app import FaceAnalysis
-        app = FaceAnalysis(name="buffalo_l", allowed_modules=["detection"], providers=["CPUExecutionProvider"])
-        app.prepare(ctx_id=-1, det_size=(640, 640))
-        return lambda bgr: [f.bbox for f in app.get(bgr)]
-    except Exception as e:
-        print(f"注意: 顔検出なしで切り抜く({type(e).__name__})。頭が切れていないか確認すること", file=sys.stderr)
-        return lambda bgr: []
-
-
 def grade(a):
     a = a.astype(np.float32)
     m = a.reshape(-1, 3).mean(0)
@@ -45,36 +34,23 @@ def grade(a):
     return (np.clip(g + (x - g) * 1.07, 0, 1) * 255).astype(np.uint8)
 
 
-def compose(path, faces_of):
-    """1枚を 1920x1080 にする。"""
+def compose(path):
+    """1枚を 1920x1080 にする。写真は切らずに全体を見せ、余りは同じ写真のぼかしで埋める。"""
     rgb = np.array(ImageOps.exif_transpose(Image.open(path)).convert("RGB"))
-    if max(rgb.shape) > 2800:
-        k = 2800 / max(rgb.shape)
-        rgb = cv2.resize(rgb, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
     img = grade(rgb)[:, :, ::-1].copy()
     ih, iw = img.shape[:2]
-    faces = faces_of(img)
-    if iw / ih < 1.15:  # 縦・正方形は全体を見せ、左右はぼかした背景
-        bg = cv2.resize(img, (W, max(int(ih * W / iw), H)), interpolation=cv2.INTER_AREA)
-        y = (bg.shape[0] - H) // 2
-        bg = (cv2.GaussianBlur(bg[y:y + H], (0, 0), 28) * .55).astype(np.uint8)
-        fg = cv2.resize(img, (int(iw * H / ih), H), interpolation=cv2.INTER_AREA)
-        x = (W - fg.shape[1]) // 2
-        bg[:, x:x + fg.shape[1]] = fg
-        return bg
-    w = min(iw, ih * W / H)
-    h = w * H / W
-    cx, cy = iw / 2, ih * .47
-    if faces:
-        big = max(faces, key=lambda b: b[2] - b[0])
-        fh = big[3] - big[1]
-        cx = (big[0] + big[2]) / 2
-        top = min(b[1] for b in faces) - fh * .9
-        cy = min(ih / 2, max(top, 0) + h / 2)
-    x = min(max(cx - w / 2, 0), iw - w)
-    y = min(max(cy - h / 2, 0), ih - h)
-    M = np.float32([[W / w, 0, -x * W / w], [0, H / h, -y * H / h]])
-    return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_AREA if w > W else cv2.INTER_CUBIC)
+    k = min(W / iw, H / ih)
+    fw, fh = min(W, round(iw * k)), min(H, round(ih * k))
+    fg = cv2.resize(img, (fw, fh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    if W - fw <= 4 and H - fh <= 4:  # ほぼ16:9
+        return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    c = max(W / iw, H / ih)
+    bg = cv2.resize(img, (max(W, round(iw * c)), max(H, round(ih * c))), interpolation=cv2.INTER_AREA)
+    y, x = (bg.shape[0] - H) // 2, (bg.shape[1] - W) // 2
+    bg = (cv2.GaussianBlur(bg[y:y + H, x:x + W], (0, 0), 28) * .55).astype(np.uint8)
+    y, x = (H - fh) // 2, (W - fw) // 2
+    bg[y:y + fh, x:x + fw] = fg
+    return bg
 
 
 def read_csv(path):
@@ -112,7 +88,6 @@ def main():
     total = round(min(a.seconds or END, END - START) * FPS)
     dur = total / FPS
 
-    faces_of = face_finder()
     ff = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
          "-r", str(FPS), "-i", "-", "-ss", str(START), "-t", str(dur), "-i", str(a.music),
@@ -124,7 +99,7 @@ def main():
         path = a.src / names[pid]
         if a.blurred and (a.blurred / names[pid]).exists():
             path = a.blurred / names[pid]
-        base = compose(path, faces_of)
+        base = compose(path)
         for f in range(min(frames[k + 1], total) - frames[k]):
             u = f / FPS
             z = 1 + .06 * np.exp(-u / .07) + .012 * u  # 打点で軽く寄る

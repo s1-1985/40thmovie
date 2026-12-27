@@ -24,8 +24,12 @@ W, H, FPS, START, END = 1920, 1080, 30, 38.0, 220.0
 
 def grade(a):
     a = a.astype(np.float32)
-    m = a.reshape(-1, 3).mean(0)
-    a *= np.clip(m.mean() / m, 0.92, 1.09)  # 弱いホワイトバランス
+    # 弱いホワイトバランス。芝の緑に引っ張られないよう、無彩色に近い画素だけを基準にする
+    mx, mn = a.max(2), a.min(2)
+    gray = (mx - mn < .15 * mx) & (mx > 80) & (mx < 245)
+    if gray.mean() > .02:
+        m = a[gray].mean(0)
+        a *= np.clip(m.mean() / m, 0.95, 1.05)
     lo, hi = np.percentile(a.mean(2), (0.6, 99.3))
     x = np.clip((a - lo * .8) * (248 / max(hi - lo * .8, 120)) / 255, 0, 1)
     x = x ** np.clip(np.log(.47) / np.log(max(np.median(x.mean(2)), .05)), .8, 1.2)

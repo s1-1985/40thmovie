@@ -2,11 +2,11 @@
 """年末動画の本編(曲の38秒〜3分40秒)を書き出す。
 
 使い方: python3 render.py <素材> <manifest.csv> <selection.csv> <曲.mp3> <出力.mp4>
-         [--blurred ぼかし済みフォルダ] [--seconds 20]
+         [--blurred ぼかし済みフォルダ] [--lift lift.json] [--seconds 20]
 selection.csv の decision=use の行を sequence の順に、1打点に1枚ずつ出す。
 必要なもの: Pillow, numpy, opencv-python-headless, ffmpeg。
 """
-import argparse, csv, subprocess, sys
+import argparse, csv, json, subprocess, sys
 from pathlib import Path
 
 import cv2
@@ -22,26 +22,31 @@ except ImportError:
 W, H, FPS, START, END = 1920, 1080, 30, 38.0, 220.0
 
 
-def grade(a):
+def grade(a, lift=0.0):
+    """色かぶりと明暗を整える。lift(0〜1)は逆光で顔が暗い写真の暗部の持ち上げ量(lift.py が出す)。"""
     a = a.astype(np.float32)
-    # 弱いホワイトバランス。芝の緑に引っ張られないよう、無彩色に近い画素だけを基準にする
+    # 弱いホワイトバランス。芝の緑に引っ張られないよう無彩色に近い画素を基準にし、効きは半分にする
     mx, mn = a.max(2), a.min(2)
     gray = (mx - mn < .15 * mx) & (mx > 80) & (mx < 245)
     if gray.mean() > .02:
         m = a[gray].mean(0)
-        a *= np.clip(m.mean() / m, 0.95, 1.05)
-    lo, hi = np.percentile(a.mean(2), (0.6, 99.3))
-    x = np.clip((a - lo * .8) * (248 / max(hi - lo * .8, 120)) / 255, 0, 1)
-    x = x ** np.clip(np.log(.47) / np.log(max(np.median(x.mean(2)), .05)), .8, 1.2)
-    x = x + .144 * x * (1 - x) * (2 * x - 1)
+        a *= np.clip(1 + .5 * (m.mean() / m - 1), .98, 1.02)
+    # 明暗の調整は輝度にだけかけ、RGBの比率(色相)は保つ。色ごとにかけると芝が黄色くなる
+    lum = a.mean(2)
+    lo, hi = np.percentile(lum, (0.6, 99.3))
+    y = np.clip((lum - lo * .8) * (248 / max(hi - lo * .8, 120)) / 255, 0, 1)
+    y = y ** np.clip(np.log(.47) / np.log(max(np.median(y), .05)), .8, 1.2)
+    y = y + .144 * y * (1 - y) * (2 * y - 1)
+    y = y + lift * y * (1 - y) ** 4
+    x = a * (y / np.maximum(lum, 1))[..., None]
     g = x.mean(2, keepdims=True)
     return (np.clip(g + (x - g) * 1.07, 0, 1) * 255).astype(np.uint8)
 
 
-def compose(path):
+def compose(path, lift=0.0):
     """1枚を 1920x1080 にする。写真は切らずに全体を見せ、余りは同じ写真のぼかしで埋める。"""
     rgb = np.array(ImageOps.exif_transpose(Image.open(path)).convert("RGB"))
-    img = grade(rgb)[:, :, ::-1].copy()
+    img = grade(rgb, lift)[:, :, ::-1].copy()
     ih, iw = img.shape[:2]
     k = min(W / iw, H / ih)
     fw, fh = min(W, round(iw * k)), min(H, round(ih * k))
@@ -67,8 +72,10 @@ def main():
     for n in ("src", "manifest", "selection", "music", "out"):
         ap.add_argument(n, type=Path)
     ap.add_argument("--blurred", type=Path, help="同じファイル名のぼかし済み画像を優先する")
+    ap.add_argument("--lift", type=Path, help="lift.py の出力(逆光の写真ごとの持ち上げ量)")
     ap.add_argument("--seconds", type=float, help="先頭の何秒だけ書き出すか(確認用)")
     a = ap.parse_args()
+    lift = json.loads(a.lift.read_text()) if a.lift else {}
 
     names = {r["id"].zfill(4): r["filename"] for r in read_csv(a.manifest)}
     use = [r for r in read_csv(a.selection) if r["decision"].strip().lower() == "use"]
@@ -103,7 +110,7 @@ def main():
         path = a.src / names[pid]
         if a.blurred and (a.blurred / names[pid]).exists():
             path = a.blurred / names[pid]
-        base = compose(path)
+        base = compose(path, lift.get(pid, 0.0))
         for f in range(min(frames[k + 1], total) - frames[k]):
             u = f / FPS
             z = 1 + .06 * np.exp(-u / .07) + .012 * u  # 打点で軽く寄る

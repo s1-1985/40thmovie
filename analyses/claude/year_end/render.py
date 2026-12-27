@@ -2,11 +2,11 @@
 """年末動画の本編(曲の38秒〜3分40秒)を書き出す。
 
 使い方: python3 render.py <素材> <manifest.csv> <selection.csv> <曲.mp3> <出力.mp4>
-         [--blurred ぼかし済みフォルダ] [--seconds 20]
+         [--blurred ぼかし済みフォルダ] [--lift lift.json] [--seconds 20]
 selection.csv の decision=use の行を sequence の順に、1打点に1枚ずつ出す。
-必要なもの: Pillow, numpy, opencv-python-headless, ffmpeg。insightface があれば顔を避けて切り抜く。
+必要なもの: Pillow, numpy, opencv-python-headless, ffmpeg。
 """
-import argparse, csv, subprocess, sys
+import argparse, csv, json, subprocess, sys
 from pathlib import Path
 
 import cv2
@@ -22,59 +22,44 @@ except ImportError:
 W, H, FPS, START, END = 1920, 1080, 30, 38.0, 220.0
 
 
-def face_finder():
-    try:
-        from insightface.app import FaceAnalysis
-        app = FaceAnalysis(name="buffalo_l", allowed_modules=["detection"], providers=["CPUExecutionProvider"])
-        app.prepare(ctx_id=-1, det_size=(640, 640))
-        return lambda bgr: [f.bbox for f in app.get(bgr)]
-    except Exception as e:
-        print(f"注意: 顔検出なしで切り抜く({type(e).__name__})。頭が切れていないか確認すること", file=sys.stderr)
-        return lambda bgr: []
-
-
-def grade(a):
+def grade(a, lift=0.0):
+    """色かぶりと明暗を整える。lift(0〜1)は逆光で顔が暗い写真の暗部の持ち上げ量(lift.py が出す)。"""
     a = a.astype(np.float32)
-    m = a.reshape(-1, 3).mean(0)
-    a *= np.clip(m.mean() / m, 0.92, 1.09)  # 弱いホワイトバランス
-    lo, hi = np.percentile(a.mean(2), (0.6, 99.3))
-    x = np.clip((a - lo * .8) * (248 / max(hi - lo * .8, 120)) / 255, 0, 1)
-    x = x ** np.clip(np.log(.47) / np.log(max(np.median(x.mean(2)), .05)), .8, 1.2)
-    x = x + .144 * x * (1 - x) * (2 * x - 1)
+    # 弱いホワイトバランス。芝の緑に引っ張られないよう無彩色に近い画素を基準にし、効きは半分にする
+    mx, mn = a.max(2), a.min(2)
+    gray = (mx - mn < .15 * mx) & (mx > 80) & (mx < 245)
+    if gray.mean() > .02:
+        m = a[gray].mean(0)
+        a *= np.clip(1 + .5 * (m.mean() / m - 1), .98, 1.02)
+    # 明暗の調整は輝度にだけかけ、RGBの比率(色相)は保つ。色ごとにかけると芝が黄色くなる
+    lum = a.mean(2)
+    lo, hi = np.percentile(lum, (0.6, 99.3))
+    y = np.clip((lum - lo * .8) * (248 / max(hi - lo * .8, 120)) / 255, 0, 1)
+    y = y ** np.clip(np.log(.47) / np.log(max(np.median(y), .05)), .8, 1.2)
+    y = y + .144 * y * (1 - y) * (2 * y - 1)
+    y = y + lift * y * (1 - y) ** 4
+    x = a * (y / np.maximum(lum, 1))[..., None]
     g = x.mean(2, keepdims=True)
     return (np.clip(g + (x - g) * 1.07, 0, 1) * 255).astype(np.uint8)
 
 
-def compose(path, faces_of):
-    """1枚を 1920x1080 にする。"""
+def compose(path, lift=0.0):
+    """1枚を 1920x1080 にする。写真は切らずに全体を見せ、余りは同じ写真のぼかしで埋める。"""
     rgb = np.array(ImageOps.exif_transpose(Image.open(path)).convert("RGB"))
-    if max(rgb.shape) > 2800:
-        k = 2800 / max(rgb.shape)
-        rgb = cv2.resize(rgb, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
-    img = grade(rgb)[:, :, ::-1].copy()
+    img = grade(rgb, lift)[:, :, ::-1].copy()
     ih, iw = img.shape[:2]
-    faces = faces_of(img)
-    if iw / ih < 1.15:  # 縦・正方形は全体を見せ、左右はぼかした背景
-        bg = cv2.resize(img, (W, max(int(ih * W / iw), H)), interpolation=cv2.INTER_AREA)
-        y = (bg.shape[0] - H) // 2
-        bg = (cv2.GaussianBlur(bg[y:y + H], (0, 0), 28) * .55).astype(np.uint8)
-        fg = cv2.resize(img, (int(iw * H / ih), H), interpolation=cv2.INTER_AREA)
-        x = (W - fg.shape[1]) // 2
-        bg[:, x:x + fg.shape[1]] = fg
-        return bg
-    w = min(iw, ih * W / H)
-    h = w * H / W
-    cx, cy = iw / 2, ih * .47
-    if faces:
-        big = max(faces, key=lambda b: b[2] - b[0])
-        fh = big[3] - big[1]
-        cx = (big[0] + big[2]) / 2
-        top = min(b[1] for b in faces) - fh * .9
-        cy = min(ih / 2, max(top, 0) + h / 2)
-    x = min(max(cx - w / 2, 0), iw - w)
-    y = min(max(cy - h / 2, 0), ih - h)
-    M = np.float32([[W / w, 0, -x * W / w], [0, H / h, -y * H / h]])
-    return cv2.warpAffine(img, M, (W, H), flags=cv2.INTER_AREA if w > W else cv2.INTER_CUBIC)
+    k = min(W / iw, H / ih)
+    fw, fh = min(W, round(iw * k)), min(H, round(ih * k))
+    fg = cv2.resize(img, (fw, fh), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    if W - fw <= 4 and H - fh <= 4:  # ほぼ16:9
+        return cv2.resize(img, (W, H), interpolation=cv2.INTER_AREA if k < 1 else cv2.INTER_CUBIC)
+    c = max(W / iw, H / ih)
+    bg = cv2.resize(img, (max(W, round(iw * c)), max(H, round(ih * c))), interpolation=cv2.INTER_AREA)
+    y, x = (bg.shape[0] - H) // 2, (bg.shape[1] - W) // 2
+    bg = (cv2.GaussianBlur(bg[y:y + H, x:x + W], (0, 0), 28) * .55).astype(np.uint8)
+    y, x = (H - fh) // 2, (W - fw) // 2
+    bg[y:y + fh, x:x + fw] = fg
+    return bg
 
 
 def read_csv(path):
@@ -87,8 +72,10 @@ def main():
     for n in ("src", "manifest", "selection", "music", "out"):
         ap.add_argument(n, type=Path)
     ap.add_argument("--blurred", type=Path, help="同じファイル名のぼかし済み画像を優先する")
+    ap.add_argument("--lift", type=Path, help="lift.py の出力(逆光の写真ごとの持ち上げ量)")
     ap.add_argument("--seconds", type=float, help="先頭の何秒だけ書き出すか(確認用)")
     a = ap.parse_args()
+    lift = json.loads(a.lift.read_text()) if a.lift else {}
 
     names = {r["id"].zfill(4): r["filename"] for r in read_csv(a.manifest)}
     use = [r for r in read_csv(a.selection) if r["decision"].strip().lower() == "use"]
@@ -112,7 +99,6 @@ def main():
     total = round(min(a.seconds or END, END - START) * FPS)
     dur = total / FPS
 
-    faces_of = face_finder()
     ff = subprocess.Popen(
         ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgr24", "-s", f"{W}x{H}",
          "-r", str(FPS), "-i", "-", "-ss", str(START), "-t", str(dur), "-i", str(a.music),
@@ -124,7 +110,7 @@ def main():
         path = a.src / names[pid]
         if a.blurred and (a.blurred / names[pid]).exists():
             path = a.blurred / names[pid]
-        base = compose(path, faces_of)
+        base = compose(path, lift.get(pid, 0.0))
         for f in range(min(frames[k + 1], total) - frames[k]):
             u = f / FPS
             z = 1 + .06 * np.exp(-u / .07) + .012 * u  # 打点で軽く寄る

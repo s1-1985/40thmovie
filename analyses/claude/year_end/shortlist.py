@@ -21,6 +21,8 @@ except ImportError:
 
 PHOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 VIDEO = {".mp4", ".mov", ".m4v", ".3gp", ".avi"}
+# オーナー指定: ファイル名に行事名が無い写真の、日付ごとの行事名
+OWNER_EVENTS = {"20260505": "サッカーフェス", "20261213": "クリスマス会"}
 FIELDS = ["id", "filename", "event_id", "captured_at", "media_type", "duration_sec", "width",
           "height", "sharpness", "duplicate_group", "contact_sheet_id", "candidate", "note"]
 
@@ -28,6 +30,8 @@ FIELDS = ["id", "filename", "event_id", "captured_at", "media_type", "duration_s
 def event_of(name):
     """ファイル名 → (行事の日付, 行事名)。行事名が無いカメラ名は ('YYYYMMDD', '')。"""
     stem = unicodedata.normalize("NFKC", Path(name).stem)
+    if re.match(r"IMG_\d", stem, re.I):  # オーナー指定: IMG_ の名前はすべて5月のフェス
+        return "20260505", ""
     m = re.match(r"(20\d{6})_(\d{6})(.*)$", stem)
     day, rest = (m.group(1), m.group(3)) if m else ("", stem)
     rest = re.sub(r"(_\d{1,4}| ?\(\d+\)|~\d+)+$", "", rest).strip(" _-")
@@ -139,11 +143,33 @@ def quality(r):
     return r["sharpness"] * min(1.0, (r["width"] * r["height"]) / 2.0e6) ** 0.5
 
 
+def norm(t):
+    return re.sub(r"\s", "", unicodedata.normalize("NFKC", t))
+
+
+def load_overrides(path):
+    """オーナー指定の振り分け。列: id, date, name, action(move か exclude)。個人名を含むので素材側に置く。"""
+    if not path or not path.exists():
+        return {}
+    rows = csv.DictReader(path.open(encoding="utf-8-sig"))
+    return {r["id"].strip().zfill(4): r for r in rows if r["id"].strip()}
+
+
+def target_of(rule, named):
+    """日付と行事名(部分一致)から、振り分け先をちょうど1つ特定する。"""
+    day, want = rule["date"].strip(), norm(rule["name"])
+    names = set(named.get(day, ())) | ({OWNER_EVENTS[day]} if day in OWNER_EVENTS else set())
+    hit = [n for n in names if norm(n) == want] or [n for n in names if want and want in norm(n)]
+    if len(hit) != 1:
+        sys.exit(f"振り分け先を特定できない: id={rule['id']} {day} {rule['name']} 候補={sorted(names)}")
+    return day, hit[0]
+
+
 def group_duplicates(rows):
     """同じ行事の中で、構図と色がほぼ同じものをまとめる。"""
     by_event = defaultdict(list)
     for r in rows:
-        if "_hash" in r and r["media_type"] == "photo":
+        if "_hash" in r and r["media_type"] == "photo" and r["event_id"]:
             by_event[r["event_id"]].append(r)
     n = 0
     for items in by_event.values():
@@ -213,6 +239,7 @@ def main():
     ap.add_argument("out", type=Path)
     ap.add_argument("--target", type=int, default=600)
     ap.add_argument("--jobs", type=int, default=2)
+    ap.add_argument("--overrides", type=Path, help="省略時は素材フォルダの overrides.csv")
     a = ap.parse_args()
     src, out = a.src.resolve(), a.out.resolve()
     if out == src:
@@ -240,15 +267,36 @@ def main():
     for day, name in parsed.values():
         if name:
             named[day].add(name)
-    keys = {}
+    overrides = load_overrides(a.overrides or src / "overrides.csv")
+    if a.overrides and not a.overrides.exists():
+        sys.exit(f"overrides が無い: {a.overrides}")
+    unknown = sorted(set(overrides) - {r["id"] for r in rows})
+    if unknown:
+        sys.exit(f"overrides の番号が素材に無い: {unknown}")
+    keys, excluded = {}, set()
     for r in rows:
         day, name = parsed[r["id"]]
-        if not name and len(named.get(day, ())) == 1:
-            name = next(iter(named[day]))
+        if not name:
+            if len(named.get(day, ())) == 1 and (day != "20261213"):
+                name = next(iter(named[day]))
+            else:
+                name = OWNER_EVENTS.get(day, "")
         keys[r["id"]] = (day or "99999999", name)
+        rule = overrides.get(r["id"])
+        if rule:
+            action = rule["action"].strip().lower()
+            if action == "exclude":
+                excluded.add(r["id"])
+                del keys[r["id"]]
+            elif action == "move":
+                keys[r["id"]] = target_of(rule, named)
+            else:
+                sys.exit(f"action は move か exclude: id={r['id']}")
     codes = {k: f"E{i:03d}" for i, k in enumerate(sorted(set(keys.values())), 1)}
     for r in rows:
-        r["event_id"] = codes[keys[r["id"]]]
+        r["event_id"] = codes.get(keys.get(r["id"]), "")
+        if r["id"] in excluded:  # どの行事にも数えない
+            r["note"] = "excluded by owner"
 
     group_duplicates(rows)
     pick_candidates(rows, a.target)
@@ -281,10 +329,12 @@ def main():
             w.writerow([code, day, name, total[code], cand[code]])
 
     photos = [r for r in rows if r["media_type"] == "photo" and "_hash" in r]
+    moved = len(overrides) - len(excluded)
     report = {
         "files": len(rows), "photos": len(photos), "videos": len(videos),
         "unreadable": sum(r["note"].startswith("unreadable") for r in rows),
         "not_in_index": len(missing), "events": len(codes),
+        "moved_by_owner": moved, "excluded_by_owner": len(excluded),
         "similar_dropped": sum(r["note"].startswith("similar") for r in rows),
         "low_sharpness_dropped": sum(r["note"].startswith("low") for r in rows),
         "blurred_dropped": sum(r["note"] == "blurred" for r in rows),

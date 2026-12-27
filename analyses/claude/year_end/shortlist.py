@@ -21,6 +21,8 @@ except ImportError:
 
 PHOTO = {".jpg", ".jpeg", ".png", ".webp", ".heic", ".heif"}
 VIDEO = {".mp4", ".mov", ".m4v", ".3gp", ".avi"}
+# オーナー指定: ファイル名に行事名が無い写真の、日付ごとの行事名
+OWNER_EVENTS = {"20260505": "サッカーフェス", "20261213": "クリスマス会"}
 FIELDS = ["id", "filename", "event_id", "captured_at", "media_type", "duration_sec", "width",
           "height", "sharpness", "duplicate_group", "contact_sheet_id", "candidate", "note"]
 
@@ -245,10 +247,11 @@ def main():
     keys = {}
     for r in rows:
         day, name = parsed[r["id"]]
-        if not name and len(named.get(day, ())) == 1:
-            name = next(iter(named[day]))
-        if day == "20260505" and not name:
-            name = "サッカーフェス"
+        if not name:
+            if len(named.get(day, ())) == 1 and (day != "20261213"):
+                name = next(iter(named[day]))
+            else:
+                name = OWNER_EVENTS.get(day, "")
         keys[r["id"]] = (day or "99999999", name)
     codes = {k: f"E{i:03d}" for i, k in enumerate(sorted(set(keys.values())), 1)}
     for r in rows:

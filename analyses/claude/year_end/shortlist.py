@@ -28,6 +28,8 @@ FIELDS = ["id", "filename", "event_id", "captured_at", "media_type", "duration_s
 def event_of(name):
     """ファイル名 → (行事の日付, 行事名)。行事名が無いカメラ名は ('YYYYMMDD', '')。"""
     stem = unicodedata.normalize("NFKC", Path(name).stem)
+    if re.match(r"IMG_\d", stem, re.I):  # オーナー指定: IMG_ の名前はすべて5月のフェス
+        return "20260505", ""
     m = re.match(r"(20\d{6})_(\d{6})(.*)$", stem)
     day, rest = (m.group(1), m.group(3)) if m else ("", stem)
     rest = re.sub(r"(_\d{1,4}| ?\(\d+\)|~\d+)+$", "", rest).strip(" _-")
@@ -245,6 +247,8 @@ def main():
         day, name = parsed[r["id"]]
         if not name and len(named.get(day, ())) == 1:
             name = next(iter(named[day]))
+        if day == "20260505" and not name:
+            name = "サッカーフェス"
         keys[r["id"]] = (day or "99999999", name)
     codes = {k: f"E{i:03d}" for i, k in enumerate(sorted(set(keys.values())), 1)}
     for r in rows:

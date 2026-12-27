@@ -9,6 +9,8 @@
 - `drive:年末動画/` 直下で `file_` で始まる png は写真ではないので対象から外す。
 - 同じフォルダの `shortlist.py`。
 
+- `IMG_` で始まるファイルはすべて5月のフェス(`shortlist.py` が同じ行事にまとめる)。
+
 ## 作業
 1. 素材を VM の作業フォルダにコピーする(`_index.csv` も)。
 2. `pip install pillow numpy`(HEIC があれば `pillow-heif`)。動画があるので ffmpeg を用意する。
